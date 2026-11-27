@@ -173,7 +173,7 @@ public class Directorio {
                     
                 }
                 else{
-                     compF.jtpCodigo.setText("");
+                     compF.cargarCodigo("");
                      compF.setTitle("[#NotaScript]");
                 }
             }
@@ -186,7 +186,7 @@ public class Directorio {
                
         }
         else{
-            compF.jtpCodigo.setText("");
+            compF.cargarCodigo("");
             compF.setTitle("[#NotaScript]");
         }
         return true;
@@ -208,14 +208,14 @@ public class Directorio {
         if(compF.getTitle().contains("*")){
             if(guardarEditNuevo(file, selecFile, compF)){
                 compF.setTitle("[#NotaScript]");
-                compF.jtpCodigo.setText("");
+                compF.cargarCodigo("");
                 selecFile = new JFileChooser();
                 file = null;
             }
         }
         else{
             compF.setTitle("[#NotaScript]");
-            compF.jtpCodigo.setText("");
+            compF.cargarCodigo("");
             selecFile = new JFileChooser();
             file = null;
         }
@@ -249,7 +249,7 @@ public class Directorio {
                             
                             listaTokens.clear();
                             compF.clearAllComp();
-                            compF.jtpCodigo.setText(t);
+                            compF.cargarCodigo(t);
                             //JOptionPane.showMessageDialog(compF, "se abrió");
                             compF.setTitle(tFile.getName());
                             
@@ -304,7 +304,7 @@ public class Directorio {
                         String t = getTextFile(tFile);
                            
                         if(t!=null){
-                            compF.jtpCodigo.setText(t);
+                            compF.cargarCodigo(t);
                             compF.setTitle(tFile.getName());
                             compF.clearAllComp();
                             selecFile = tSelecFile;

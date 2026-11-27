@@ -1,148 +1,71 @@
-seccion: TestCompleto {
+// MEGALOVANIA - fragmento breve del motivo inicial.
+// Adaptacion monofonica para NotaScript y PC Speaker.
+// El generador actual usa una duracion fija de unos 250 ms por nota:
+// esta version conserva la sucesion de alturas con ritmo simplificado.
+// En NotaScript 2.0: Reproducir (F6) y Detener (Mayus+F6) usan MIDI.
+// Alternativa independiente: Compilar (F5) genera ASM para un entorno
+// 8086 compatible con PC Speaker y la espera BIOS INT 15h/AH=86h.
 
-    // =============================================
-    // TEST 1: Aritmetica y mostrar variables
-    // =============================================
-    mostrar("=== NOTASCRIPT: TEST COMPLETO ===");
+seccion: MegalovaniaIntro {
+    definir n_re4  = nota RE octava 4;
+    definir n_re5  = nota RE octava 5;
+    definir n_la4  = nota LA octava 4;
+    definir n_lab4 = nota LAb octava 4;
+    definir n_sol4 = nota SOL octava 4;
+    definir n_fa4  = nota FA octava 4;
+    definir n_do4  = nota DO octava 4;
+    definir n_si3  = nota SI octava 3;
+    definir n_sib3 = nota SIb octava 3;
 
-    definir a = 10;
-    definir b = 3;
-    definir resultado = a + b;
-    mostrar("a + b = ");
-    mostrar(resultado);
+    mostrar("MEGALOVANIA - intro breve / NotaScript");
 
-    resultado = a - b;
-    mostrar("a - b = ");
-    mostrar(resultado);
+    // Primera frase: bajo en RE.
+    tocar(n_re4);
+    tocar(n_re4);
+    tocar(n_re5);
+    tocar(n_la4);
+    tocar(n_lab4);
+    tocar(n_sol4);
+    tocar(n_fa4);
+    tocar(n_re4);
+    tocar(n_fa4);
+    tocar(n_sol4);
 
-    resultado = a * b;
-    mostrar("a * b = ");
-    mostrar(resultado);
+    // Segunda frase: bajo en DO.
+    tocar(n_do4);
+    tocar(n_do4);
+    tocar(n_re5);
+    tocar(n_la4);
+    tocar(n_lab4);
+    tocar(n_sol4);
+    tocar(n_fa4);
+    tocar(n_re4);
+    tocar(n_fa4);
+    tocar(n_sol4);
 
-    resultado = a % b;
-    mostrar("a mod b = ");
-    mostrar(resultado);
+    // Tercera frase: bajo en SI.
+    tocar(n_si3);
+    tocar(n_si3);
+    tocar(n_re5);
+    tocar(n_la4);
+    tocar(n_lab4);
+    tocar(n_sol4);
+    tocar(n_fa4);
+    tocar(n_re4);
+    tocar(n_fa4);
+    tocar(n_sol4);
 
-    // =============================================
-    // TEST 2: si_ / sino
-    // =============================================
-    mostrar("--- TEST si_/sino ---");
+    // Cuarta frase: bajo en SI bemol.
+    tocar(n_sib3);
+    tocar(n_sib3);
+    tocar(n_re5);
+    tocar(n_la4);
+    tocar(n_lab4);
+    tocar(n_sol4);
+    tocar(n_fa4);
+    tocar(n_re4);
+    tocar(n_fa4);
+    tocar(n_sol4);
 
-    si_ (a > b) {
-        mostrar("a es mayor que b");
-    } sino {
-        mostrar("a no es mayor que b");
-    }
-
-    si_ (a == 10) {
-        mostrar("a vale exactamente 10");
-    }
-
-    // =============================================
-    // TEST 3: Operadores logicos
-    // =============================================
-    mostrar("--- TEST logica ---");
-
-    si_ (a > 5 && b < 10) {
-        mostrar("AND: ambas condiciones ciertas");
-    }
-
-    si_ (a == 99 || b == 3) {
-        mostrar("OR: al menos una condicion cierta");
-    }
-
-    definir activo = true;
-    si_ (!activo) {
-        mostrar("activo es falso");
-    } sino {
-        mostrar("NOT correcto: activo es verdadero");
-    }
-
-    // =============================================
-    // TEST 4: Notas musicales y tocar
-    // =============================================
-    mostrar("--- TEST notas ---");
-
-    definir n_do  = nota DO  octava 5;
-    definir n_mi  = nota MI  octava 5;
-    definir n_sol = nota SOL octava 5;
-    definir n_do6 = nota DO  octava 6;
-
-    tocar(n_do);
-    tocar(n_mi);
-    tocar(n_sol);
     silencio;
-
-    // =============================================
-    // TEST 5: repetir N veces
-    // =============================================
-    mostrar("--- TEST repetir (3 veces) ---");
-
-    repetir 3 veces {
-        tocar(n_do);
-    }
-    silencio;
-
-    // =============================================
-    // TEST 6: mientras + continuar + romper
-    // =============================================
-    mostrar("--- TEST mientras con continuar y romper ---");
-
-    definir ctr = 1;
-    mientras (ctr <= 6) {
-        si_ (ctr == 3) {
-            ctr = ctr + 1;
-            continuar;
-        }
-        si_ (ctr == 5) {
-            romper;
-        }
-        tocar(n_mi);
-        ctr = ctr + 1;
-    }
-    mostrar("ctr al salir del while:");
-    mostrar(ctr);
-
-    // =============================================
-    // TEST 7: segun / caso / defecto
-    // =============================================
-    mostrar("--- TEST segun ---");
-
-    definir nivel = 2;
-    segun (nivel) {
-        caso 1: {
-            mostrar("Nivel 1 - DO");
-            tocar(n_do);
-        }
-        caso 2: {
-            mostrar("Nivel 2 - MI");
-            tocar(n_mi);
-        }
-        caso 3: {
-            mostrar("Nivel 3 - SOL");
-            tocar(n_sol);
-        }
-        defecto: {
-            mostrar("Nivel desconocido");
-            tocar(n_do6);
-        }
-    }
-
-    // =============================================
-    // TEST 8: Melodia final con bucle
-    // =============================================
-    mostrar("--- MELODIA FINAL (2 repeticiones) ---");
-
-    definir i = 0;
-    mientras (i < 2) {
-        tocar(n_do);
-        tocar(n_mi);
-        tocar(n_sol);
-        tocar(n_do6);
-        i = i + 1;
-    }
-    silencio;
-
-    mostrar("=== FIN DEL TEST ===");
-
 } fin

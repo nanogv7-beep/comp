@@ -8,14 +8,9 @@ import java.awt.Toolkit;
 import java.util.List;
 import java.util.ArrayList;
 import java.util.Map;
-import javax.swing.JTextPane;
-import javax.swing.text.AttributeSet;
-import javax.swing.text.BadLocationException;
-import javax.swing.text.DefaultStyledDocument;
-import javax.swing.text.StyleConstants;
-import javax.swing.text.StyleContext;
+
 import java.io.*;
-import java.util.ArrayList;
+
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -31,10 +26,6 @@ import javax.swing.JTable;
 import javax.swing.ListSelectionModel;
 import javax.swing.table.DefaultTableModel;
 
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
-
-
 /*
  * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
  * Click nbfs://nbhost/SystemFileSystem/Templates/GUIForms/JFrame.java to edit this template
@@ -45,11 +36,13 @@ import java.util.regex.Pattern;
  */
 public class IDE extends javax.swing.JFrame {
 
-    //variable global para acceder al numero de linea
-    NumeroLinea numeroLinea;
+    // Line numbers are provided by RSyntaxTextArea.
     
     // Variable para guardar el resultado de la última compilación exitosa
     private comp.sintax parserCompilado = null;
+    private final ReproductorMidi reproductorMidi;
+    private EntradaReproduccion entradaMidi;
+    private long versionReproduccion;
 
     //tabla
     DefaultTableModel modelo;
@@ -60,7 +53,12 @@ public class IDE extends javax.swing.JFrame {
     /**
      * Creates new form IDE
      */
-    public IDE() { //inicializador
+    public IDE() {
+        this(new ReproductorMidi());
+    }
+
+    IDE(ReproductorMidi reproductor) { // Also allows testing playback without an audio device.
+        reproductorMidi = reproductor;
         initComponents();
         inicializar();
         jtaConsola.setEditable(false);
@@ -113,335 +111,75 @@ public class IDE extends javax.swing.JFrame {
 
     }
 
-    //método para encontrar las últimas cadenas
-    private int findLastNonWordChar(String texto, int index) {
-        while (--index >= 0) {
-            // \\W es una expresión regular equivalente a [A-Za-Z0-9], contiene lo mismo 
-            if (String.valueOf(texto.charAt(index)).matches("\\W")) {
-                break; //romperá/saldrá porque ya encontramos la última palabra
-            }
-        }
-        return index; //si es positivo, retornar el índice para saber dónde estamos
-    }
-
-    //método para encontrar las primeras cadenas
-    private int findFirstNonWordChar(String texto, int index) {
-        while (index < texto.length()) {
-            if (String.valueOf(texto.charAt(index)).matches("\\W")) {
-                break; //en caso positivo
-            }
-            index++;
-        }
-        return index;
-    }
-
-    //método para pintar las palabras reservadas
-    private void colorear() {
-        final StyleContext cont = StyleContext.getDefaultStyleContext();
-
-        // Definición de colores para palabras reservadas
-        final AttributeSet attBlue = cont.addAttribute(cont.getEmptySet(), StyleConstants.Foreground, new Color(0, 0, 255));
-        final AttributeSet attDarkRed = cont.addAttribute(cont.getEmptySet(), StyleConstants.Foreground, new Color(139, 0, 0));
-        final AttributeSet attPurple = cont.addAttribute(cont.getEmptySet(), StyleConstants.Foreground, new Color(128, 0, 128));
-        final AttributeSet attGreen = cont.addAttribute(cont.getEmptySet(), StyleConstants.Foreground, new Color(0, 128, 0));
-        final AttributeSet attBlack = cont.addAttribute(cont.getEmptySet(), StyleConstants.Foreground, new Color(0, 0, 0));
-        final AttributeSet attNote = cont.addAttribute(cont.getEmptySet(), StyleConstants.Foreground, new Color(204, 0, 0));
-        final AttributeSet attOrange = cont.addAttribute(cont.getEmptySet(), StyleConstants.Foreground, new Color(255, 140, 0)); // para valores de tono
-        final AttributeSet attGray = cont.addAttribute(cont.getEmptySet(), StyleConstants.Foreground, new Color(128, 128, 128)); // para comentarios
-        // NUEVO: Color para valores booleanos (magenta)
-        final AttributeSet attMagenta = cont.addAttribute(cont.getEmptySet(), StyleConstants.Foreground, new Color(148, 0, 211));
-        // NUEVO: Color para números
-        final AttributeSet attBrown = cont.addAttribute(cont.getEmptySet(), StyleConstants.Foreground, new Color(139, 69, 19));
-        // NUEVO: Color para cadenas (verde oscuro)
-        final AttributeSet attDarkGreen = cont.addAttribute(cont.getEmptySet(), StyleConstants.Foreground, new Color(0, 100, 0));
-
-        // Documento con estilos personalizados
-        DefaultStyledDocument doc = new DefaultStyledDocument() {
-            @Override
-            public void insertString(int offset, String str, AttributeSet a) throws BadLocationException {
-                super.insertString(offset, str, a);
-                colorearTexto();
-            }
-
-            @Override
-            public void remove(int offs, int len) throws BadLocationException {
-                super.remove(offs, len);
-                colorearTexto();
-            }
-
-            private void colorearTexto() throws BadLocationException {
-                String texto = getText(0, getLength());
-                // Primero poner todo en negro (estilo por defecto)
-                setCharacterAttributes(0, texto.length(), attBlack, true);
-
-                // Palabras reservadas de NotaScript agrupadas por categorías
-                // Tipos y estructuras musicales (Azul)
-                String[] palabrasMusica = {"nota", "acorde", "melodia", "tiempo", "octava", "tocar",
-                    "silencio", "compas", "tempo", "tono", "escala", "adagio", "andante", "allegro"};
-
-                // Estructuras de datos (Rojo oscuro)
-                String[] palabrasEstructuras = {"lista", "secuencia", "definir"};
-
-                // Estructuras de control (Púrpura) - INCLUYE "veces"
-                String[] palabrasControl = {"si_", "sino", "segun", "caso", "defecto", "repetir", "veces",
-                    "mientras", "romper", "continuar"};
-
-                // Funciones y secciones (Verde)
-                String[] palabrasFunciones = {"seccion", "fin", "mostrar", "leer"};
-
-                // Valores de tono (Naranja)
-                String[] palabrasTono = {"mayor", "menor"};
-
-                // NUEVO: Valores booleanos (Magenta)
-                String[] palabrasBooleanas = {"true", "false"};
-
-                // Colorear palabras musicales (Azul)
-                for (String palabra : palabrasMusica) {
-                    colorearPalabra(texto, palabra, attBlue);
-                }
-
-                // Colorear estructuras de datos (Rojo oscuro)
-                for (String palabra : palabrasEstructuras) {
-                    colorearPalabra(texto, palabra, attDarkRed);
-                }
-
-                // Colorear estructuras de control (Púrpura)
-                for (String palabra : palabrasControl) {
-                    colorearPalabra(texto, palabra, attPurple);
-                }
-
-                // Colorear funciones y secciones (Verde)
-                for (String palabra : palabrasFunciones) {
-                    colorearPalabra(texto, palabra, attGreen);
-                }
-
-                // Colorear valores de tono (Naranja)
-                for (String palabra : palabrasTono) {
-                    colorearPalabra(texto, palabra, attOrange);
-                }
-
-                // NUEVO: Colorear valores booleanos (Magenta)
-                for (String palabra : palabrasBooleanas) {
-                    colorearPalabra(texto, palabra, attMagenta);
-                }
-
-                // Colorear notas musicales (Rojo)
-                colorearNotasMusicales(texto);
-
-                // Colorear números (Marrón) - NUEVO
-                colorearNumeros(texto, attBrown);
-
-                // Colorear cadenas (Verde oscuro) - NUEVO
-                colorearCadenas(texto, attDarkGreen);
-
-                // Colorear comentarios (Gris)
-                colorearComentarios(texto, attGray);
-            }
-
-            // NUEVO: Método para colorear números
-            private void colorearNumeros(String texto, AttributeSet color) {
-                // Patrón para números enteros y decimales
-                java.util.regex.Pattern pattern = java.util.regex.Pattern.compile("\\b\\d+(\\.\\d+)?\\b");
-                java.util.regex.Matcher matcher = pattern.matcher(texto);
-
-                while (matcher.find()) {
-                    int start = matcher.start();
-                    int end = matcher.end();
-                    // Verificar que no es parte de una palabra
-                    if (esPalabraCompleta(texto, start, end - start)) {
-                        setCharacterAttributes(start, end - start, color, false);
-                    }
-                }
-            }
-
-            // NUEVO: Método para colorear cadenas
-            private void colorearCadenas(String texto, AttributeSet color) {
-                // Patrón para cadenas entre comillas dobles
-                java.util.regex.Pattern pattern = java.util.regex.Pattern.compile("\"([^\"\\\\]|\\\\.)*\"");
-                java.util.regex.Matcher matcher = pattern.matcher(texto);
-
-                while (matcher.find()) {
-                    int start = matcher.start();
-                    int end = matcher.end();
-                    setCharacterAttributes(start, end - start, color, false);
-                }
-            }
-
-            private void colorearComentarios(String texto, AttributeSet color) {
-                // Comentarios de línea: // ...
-                colorearComentariosLinea(texto, color);
-                // Comentarios de bloque: /* ... */
-                colorearComentariosBloque(texto, color);
-                // Comentarios con &: & ... &
-                colorearComentariosAmp(texto, color);
-            }
-
-            private void colorearComentariosLinea(String texto, AttributeSet color) {
-                // Patrón para comentarios de línea: // ... hasta el final de la línea
-                java.util.regex.Pattern pattern = java.util.regex.Pattern.compile("//[^\\n]*");
-                java.util.regex.Matcher matcher = pattern.matcher(texto);
-
-                while (matcher.find()) {
-                    int start = matcher.start();
-                    int end = matcher.end();
-                    setCharacterAttributes(start, end - start, color, false);
-                }
-            }
-
-            private void colorearComentariosBloque(String texto, AttributeSet color) {
-                // Patrón para comentarios de bloque: /* ... */
-                java.util.regex.Pattern pattern = java.util.regex.Pattern.compile("/\\*.*?\\*/", java.util.regex.Pattern.DOTALL);
-                java.util.regex.Matcher matcher = pattern.matcher(texto);
-
-                while (matcher.find()) {
-                    int start = matcher.start();
-                    int end = matcher.end();
-                    setCharacterAttributes(start, end - start, color, false);
-                }
-            }
-
-            private void colorearComentariosAmp(String texto, AttributeSet color) {
-                // Patrón para comentarios con &: & ... &
-                java.util.regex.Pattern pattern = java.util.regex.Pattern.compile("&[^&]*&");
-                java.util.regex.Matcher matcher = pattern.matcher(texto);
-
-                while (matcher.find()) {
-                    int start = matcher.start();
-                    int end = matcher.end();
-                    setCharacterAttributes(start, end - start, color, false);
-                }
-            }
-
-            private void colorearNotasMusicales(String texto) {
-                // Lista de notas musicales básicas
-                String[] notas = {"do", "re", "mi", "fa", "sol", "la", "si"};
-
-                for (String nota : notas) {
-                    colorearNotaConOctava(texto, nota, attNote);
-                }
-            }
-
-            private void colorearNotaConOctava(String texto, String nota, AttributeSet color) {
-                String textoLower = texto.toLowerCase();
-                String notaLower = nota.toLowerCase();
-                int index = 0;
-
-                while ((index = textoLower.indexOf(notaLower, index)) != -1) {
-                    // Verificar que es una nota completa (no parte de otra palabra)
-                    if (esNotaCompleta(texto, index, nota.length())) {
-                        // Calcular la longitud total (nota + posible alteración + posible octava)
-                        int longitudTotal = calcularLongitudNota(texto, index, nota.length());
-                        setCharacterAttributes(index, longitudTotal, color, false);
-                    }
-                    index += nota.length();
-                }
-            }
-
-            private int calcularLongitudNota(String texto, int inicio, int longitudNota) {
-                int pos = inicio + longitudNota;
-                int longitudTotal = longitudNota;
-
-                // Verificar si hay alteración (# o b)
-                if (pos < texto.length()) {
-                    char c = texto.charAt(pos);
-                    if (c == '#' || c == 'b') {
-                        longitudTotal++;
-                        pos++;
-                    }
-                }
-
-                // Verificar si hay octava (1-8)
-                if (pos < texto.length()) {
-                    char c = texto.charAt(pos);
-                    if (c >= '1' && c <= '8') {
-                        longitudTotal++;
-                    }
-                }
-
-                return longitudTotal;
-            }
-
-            private boolean esNotaCompleta(String texto, int inicio, int longitud) {
-                // Verificar caracter anterior
-                if (inicio > 0) {
-                    char anterior = texto.charAt(inicio - 1);
-                    if (Character.isLetterOrDigit(anterior) || anterior == '_' || anterior == '@') {
-                        return false;
-                    }
-                }
-
-                // Verificar caracter posterior
-                int fin = inicio + longitud;
-                if (fin < texto.length()) {
-                    char siguiente = texto.charAt(fin);
-                    // Para notas, permitimos que después venga #, b, o dígito (1-8)
-                    if (!(siguiente == '#' || siguiente == 'b' || (siguiente >= '1' && siguiente <= '8'))) {
-                        if (Character.isLetterOrDigit(siguiente) || siguiente == '_' || siguiente == '@') {
-                            return false;
-                        }
-                    }
-                }
-
-                return true;
-            }
-
-            private void colorearPalabra(String texto, String palabra, AttributeSet color) {
-                String textoLower = texto.toLowerCase();
-                String palabraLower = palabra.toLowerCase();
-                int index = 0;
-
-                while ((index = textoLower.indexOf(palabraLower, index)) != -1) {
-                    // Verificar que es una palabra completa (no parte de otra palabra)
-                    if (esPalabraCompleta(texto, index, palabra.length())) {
-                        setCharacterAttributes(index, palabra.length(), color, false);
-                    }
-                    index += palabra.length();
-                }
-            }
-
-            private boolean esPalabraCompleta(String texto, int inicio, int longitud) {
-                // Verificar caracter anterior
-                if (inicio > 0) {
-                    char anterior = texto.charAt(inicio - 1);
-                    if (Character.isLetterOrDigit(anterior) || anterior == '_') {
-                        return false;
-                    }
-                }
-
-                // Verificar caracter posterior
-                int fin = inicio + longitud;
-                if (fin < texto.length()) {
-                    char siguiente = texto.charAt(fin);
-                    if (Character.isLetterOrDigit(siguiente) || siguiente == '_') {
-                        return false;
-                    }
-                }
-
-                return true;
-            }
-        };
-
-        // Configuración del JTextPane
-        String temp = jtpCodigo.getText();
-        jtpCodigo.setDocument(doc);
-        jtpCodigo.setText(temp);
-    }//Fin del metodo colorear
-
     //método para inicializar componentes y variables
+    private NotaScriptWorkspace workspace;
+    private boolean cargandoCodigo;
+
     private void inicializar() {
-        setTitle("NotaScript");
-        String[] opciones = new String[]{"Guardar y continuar", "Descargar"};
-
-        numeroLinea = new NumeroLinea(jtpCodigo);
-
-        //asignacion al jScrollPane el numero de linea
-        jScrollPane1.setRowHeaderView(numeroLinea);
-
+        setTitle("[#NotaScript]");
         dir = new Directorio();
+        workspace = new NotaScriptWorkspace(jtpCodigo, jtaConsola, btnCompilar,
+                MenuAbrir, MenuGuardar, MenuNuevo, () -> dir.guardarC(this), this::generarCodigoEnsamblador);
+        setContentPane(workspace);
+        workspace.reproducir.addActionListener(e -> reproducirMusica());
+        workspace.detener.addActionListener(e -> detenerMusica());
+        addWindowListener(new java.awt.event.WindowAdapter() {
+            @Override public void windowClosing(java.awt.event.WindowEvent e) { cerrarMidi(); }
+        });
+        jMenuBar1.setBackground(NotaScriptTheme.PANEL);
+        for (javax.swing.JMenu menu : new javax.swing.JMenu[]{Archivo, Tablas, jMenu2}) {
+            menu.setIcon(null);
+            for (java.awt.Component item : menu.getMenuComponents()) {
+                if (item instanceof javax.swing.JMenuItem) ((javax.swing.JMenuItem) item).setIcon(null);
+            }
+        }
+        javax.swing.JMenuItem guardarComo = new javax.swing.JMenuItem("Guardar como…");
+        guardarComo.addActionListener(e -> dir.guardarC(this));
+        Archivo.add(guardarComo);
+        javax.swing.JMenuItem compilar = new javax.swing.JMenuItem("Compilar y generar ASM");
+        compilar.setAccelerator(javax.swing.KeyStroke.getKeyStroke("F5"));
+        compilar.addActionListener(e -> btnCompilar.doClick());
+        jMenu2.insert(compilar, 0);
+        javax.swing.JMenuItem ensamblador = new javax.swing.JMenuItem("Generar ensamblador");
+        ensamblador.addActionListener(e -> generarCodigoEnsamblador());
+        jMenu2.add(ensamblador);
+        MenuNuevo.setAccelerator(javax.swing.KeyStroke.getKeyStroke("control N"));
+        MenuAbrir.setAccelerator(javax.swing.KeyStroke.getKeyStroke("control O"));
+        MenuGuardar.setAccelerator(javax.swing.KeyStroke.getKeyStroke("control S"));
+        guardarComo.setAccelerator(javax.swing.KeyStroke.getKeyStroke("control shift S"));
+        jtpCodigo.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
+            public void insertUpdate(javax.swing.event.DocumentEvent e) { codigoEditado(); }
+            public void removeUpdate(javax.swing.event.DocumentEvent e) { codigoEditado(); }
+            public void changedUpdate(javax.swing.event.DocumentEvent e) { }
+        });
+        addPropertyChangeListener("title", e -> workspace.filename.setText(
+                getTitle().startsWith("[#NotaScript]") ? "Sin título.ns" + (getTitle().endsWith("*") ? " *" : "") : getTitle()));
+        setMinimumSize(new java.awt.Dimension(860, 580));
+        setSize(1180, 800);
+        setLocationRelativeTo(null);
+        javax.swing.SwingUtilities.invokeLater(() -> workspace.split.setDividerLocation(0.74));
+    }
 
-        colorear();
+    private void codigoEditado() {
+        detenerMusica();
+        parserCompilado = null;
+        if (!cargandoCodigo) {
+            if (!getTitle().endsWith("*")) setTitle(getTitle() + "*");
+            workspace.status.setText("Modificado · pendiente de compilar");
+            workspace.status.setForeground(NotaScriptTheme.MUTED);
+        }
+    }
 
-    }//fin inicializar
+    public void cargarCodigo(String codigo) {
+        cargandoCodigo = true;
+        try {
+            jtpCodigo.setText(codigo);
+            jtpCodigo.setCaretPosition(0);
+            jtpCodigo.discardAllEdits();
+            workspace.status.setText("Listo para compilar");
+            workspace.status.setForeground(NotaScriptTheme.MUTED);
+        } finally { cargandoCodigo = false; }
+    }
 
     /**
      * This method is called from within the constructor to initialize the form.
@@ -463,7 +201,7 @@ public class IDE extends javax.swing.JFrame {
         jMenu1 = new javax.swing.JMenu();
         btnCompilar = new javax.swing.JButton();
         jScrollPane1 = new javax.swing.JScrollPane();
-        jtpCodigo = new javax.swing.JTextPane();
+        jtpCodigo = new org.fife.ui.rsyntaxtextarea.RSyntaxTextArea();
         jScrollPane2 = new javax.swing.JScrollPane();
         jtaConsola = new javax.swing.JTextArea();
         jMenuBar1 = new javax.swing.JMenuBar();
@@ -616,17 +354,17 @@ public class IDE extends javax.swing.JFrame {
     }// </editor-fold>//GEN-END:initComponents
 
     private void jtpCodigoKeyReleased(java.awt.event.KeyEvent evt) {//GEN-FIRST:event_jtpCodigoKeyReleased
-        int keyCode = evt.getKeyCode();
-        if ((keyCode >= 65 && keyCode <= 90) || (keyCode >= 48 && keyCode <= 57)
-                || (keyCode >= 97 && keyCode <= 122) || (keyCode != 27 && !(keyCode >= 37 && keyCode <= 40) && !(keyCode >= 16
-                && keyCode <= 18) && keyCode != 524 && keyCode != 20)) {
-            if (!getTitle().contains("*")) {
-                setTitle(getTitle() + "*");
-            }
-        }
+        // DocumentListener handles typing, paste, undo and programmatic edits.
     }//GEN-LAST:event_jtpCodigoKeyReleased
 
     private void btnCompilarActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnCompilarActionPerformed
+        compilarPrograma(true);
+    }//GEN-LAST:event_btnCompilarActionPerformed
+
+    private void compilarPrograma(boolean generarAsm) {
+        detenerMusica();
+        workspace.status.setText("Compilando…");
+        parserCompilado = null;
         jtaConsola.setText(""); // Limpiar consola
 
         try {
@@ -644,10 +382,12 @@ public class IDE extends javax.swing.JFrame {
                 jtaConsola.setText("RESULTADO DEL ANÁLISIS:\n"
                         + "-----------------------\n"
                         + "¡Compilación Exitosa! El código es válido.");
-                jtaConsola.setForeground(new Color(0, 100, 0)); // Verde
+                jtaConsola.setForeground(NotaScriptTheme.GREEN); // Verde
                 
                 // >>> AQUÍ INYECTAMOS LA GENERACIÓN AUTOMÁTICA <<<
-                generarCodigoEnsamblador();
+                if (generarAsm) generarCodigoEnsamblador();
+                workspace.status.setText("Compilación exitosa");
+                workspace.status.setForeground(NotaScriptTheme.GREEN);
                 
             } else {
                 // 4. ORDENAR y MOSTRAR
@@ -668,15 +408,99 @@ public class IDE extends javax.swing.JFrame {
                 }
 
                 jtaConsola.setText(reporte.toString());
-                jtaConsola.setForeground(Color.RED);
+                jtaConsola.setForeground(NotaScriptTheme.RED);
+                parserCompilado = null;
+                workspace.status.setText(todosLosErrores.size() + " errores · revisa los resultados");
+                workspace.status.setForeground(NotaScriptTheme.RED);
             }
 
         } catch (Exception ex) {
             jtaConsola.setText("Error inesperado: " + ex.getMessage());
+            parserCompilado = null;
+            workspace.status.setText("Error de compilación");
+            workspace.status.setForeground(NotaScriptTheme.RED);
+            jtaConsola.setForeground(NotaScriptTheme.RED);
         }
 
+    }
 
-    }//GEN-LAST:event_btnCompilarActionPerformed
+    private void reproducirMusica() {
+        if (reproductorMidi.estaReproduciendo()) return;
+        // Same compiler and diagnostics; MIDI does not write or require ASM.
+        compilarPrograma(false);
+        if (parserCompilado == null) return;
+        try {
+            ProgramaMusical programa = ProgramaMusical.desde(parserCompilado);
+            long version = ++versionReproduccion;
+            EntradaReproduccion entrada = new EntradaReproduccion(this);
+            entradaMidi = entrada;
+            workspace.status.setText("Abriendo sintetizador MIDI…");
+            workspace.status.setForeground(NotaScriptTheme.PURPLE);
+            workspace.reproducir.setEnabled(false);
+            workspace.detener.setEnabled(true);
+            boolean aceptado = reproductorMidi.reproducir(programa, new ReproductorMidi.Observador() {
+                @Override public void iniciado() {
+                    javax.swing.SwingUtilities.invokeLater(() -> {
+                        if (version == versionReproduccion) workspace.status.setText("Reproduciendo MIDI · 250 ms por nota");
+                    });
+                }
+                @Override public String leer(String mensaje) throws Exception { return entrada.leer(mensaje); }
+                @Override public void terminado(boolean detenido, Exception error) {
+                    entrada.close();
+                    javax.swing.SwingUtilities.invokeLater(() -> {
+                        workspace.reproducir.setEnabled(!reproductorMidi.estaReproduciendo());
+                        workspace.detener.setEnabled(reproductorMidi.estaReproduciendo());
+                        if (version != versionReproduccion) return;
+                        entradaMidi = null;
+                        if (error != null) {
+                            workspace.status.setText("No se pudo reproducir MIDI");
+                            workspace.status.setForeground(NotaScriptTheme.RED);
+                            jtaConsola.setForeground(NotaScriptTheme.RED);
+                            jtaConsola.append("\nMIDI: " + error.getMessage() + "\n");
+                        } else {
+                            workspace.status.setText(detenido ? "Reproducción detenida" : "Reproducción finalizada");
+                            workspace.status.setForeground(NotaScriptTheme.GREEN);
+                        }
+                    });
+                }
+            });
+            if (!aceptado) {
+                entrada.close();
+                entradaMidi = null;
+                workspace.reproducir.setEnabled(!reproductorMidi.estaReproduciendo());
+                workspace.detener.setEnabled(reproductorMidi.estaReproduciendo());
+            }
+        } catch (Exception ex) {
+            workspace.status.setText("No se pudo preparar la reproducción");
+            workspace.status.setForeground(NotaScriptTheme.RED);
+            jtaConsola.append("\nMIDI: " + ex.getMessage() + "\n");
+        }
+    }
+
+    private void detenerMusica() {
+        ++versionReproduccion; // A late callback must not replace the status of a new edit/compile.
+        boolean activa = reproductorMidi.estaReproduciendo();
+        if (entradaMidi != null) { entradaMidi.close(); entradaMidi = null; }
+        reproductorMidi.detener();
+        if (workspace != null) {
+            workspace.reproducir.setEnabled(!activa);
+            workspace.detener.setEnabled(false);
+            if (activa) {
+                workspace.status.setText("Reproducción detenida");
+                workspace.status.setForeground(NotaScriptTheme.MUTED);
+            }
+        }
+    }
+
+    private void cerrarMidi() {
+        detenerMusica();
+        reproductorMidi.close();
+    }
+
+    @Override public void dispose() {
+        if (reproductorMidi != null) cerrarMidi();
+        super.dispose();
+    }
 
     private void jtpCodigoMouseWheelMoved(java.awt.event.MouseWheelEvent evt) {//GEN-FIRST:event_jtpCodigoMouseWheelMoved
         // TODO add your handling code here:
@@ -714,7 +538,7 @@ public class IDE extends javax.swing.JFrame {
         areaTexto.setLineWrap(false); // No cortar líneas automáticamente si son errores de código
         areaTexto.setWrapStyleWord(false);
         areaTexto.setFont(new java.awt.Font("Monospaced", java.awt.Font.PLAIN, 12));
-        areaTexto.setBackground(new java.awt.Color(240, 240, 240)); // Color grisáceo estándar
+        areaTexto.setBackground(NotaScriptTheme.BACKGROUND); // Color grisáceo estándar
         areaTexto.setMargin(new java.awt.Insets(10, 10, 10, 10));
 
         // 2. Meter el área en un Scroll (por si son muchos errores)
@@ -797,7 +621,6 @@ public void analisisSintactico() {
             );
         }
     }
-
 
     //agregado para errores
     public List<ErrorAlmacen> probarLex() {
@@ -1452,28 +1275,7 @@ public void analisisSintactico() {
      * @param args the command line arguments
      */
     public static void main(String args[]) {
-        /* Set the Nimbus look and feel */
-        //<editor-fold defaultstate="collapsed" desc=" Look and feel setting code (optional) ">
-        /* If Nimbus (introduced in Java SE 6) is not available, stay with the default look and feel.
-         * For details see http://download.oracle.com/javase/tutorial/uiswing/lookandfeel/plaf.html 
-         */
-        try {
-            for (javax.swing.UIManager.LookAndFeelInfo info : javax.swing.UIManager.getInstalledLookAndFeels()) {
-                if ("Nimbus".equals(info.getName())) {
-                    javax.swing.UIManager.setLookAndFeel(info.getClassName());
-                    break;
-                }
-            }
-        } catch (ClassNotFoundException ex) {
-            java.util.logging.Logger.getLogger(IDE.class.getName()).log(java.util.logging.Level.SEVERE, null, ex);
-        } catch (InstantiationException ex) {
-            java.util.logging.Logger.getLogger(IDE.class.getName()).log(java.util.logging.Level.SEVERE, null, ex);
-        } catch (IllegalAccessException ex) {
-            java.util.logging.Logger.getLogger(IDE.class.getName()).log(java.util.logging.Level.SEVERE, null, ex);
-        } catch (javax.swing.UnsupportedLookAndFeelException ex) {
-            java.util.logging.Logger.getLogger(IDE.class.getName()).log(java.util.logging.Level.SEVERE, null, ex);
-        }
-        //</editor-fold>
+        NotaScriptTheme.install();
 
         /* Create and display the form */
         java.awt.EventQueue.invokeLater(new Runnable() {
@@ -1485,7 +1287,7 @@ public void analisisSintactico() {
 
     //método para limpiar los componentes, en este caso el componente para escribir el código
     public void clearAllComp() {
-        jtpCodigo.setText("");
+        cargarCodigo("");
 
     }
     
@@ -1675,20 +1477,20 @@ public void analisisSintactico() {
         JLabel lblResumen = new JLabel(resumen);
         lblResumen.setFont(new Font("Monospaced", Font.BOLD, 12));
         lblResumen.setOpaque(true);
-        lblResumen.setBackground(new Color(210, 228, 255));
+        lblResumen.setBackground(NotaScriptTheme.PANEL);
         lblResumen.setBorder(BorderFactory.createEmptyBorder(7, 10, 7, 10));
         frame.add(lblResumen, BorderLayout.NORTH);
 
         // 5. Leyenda de colores (panel inferior)
         JPanel leyenda = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 4));
-        leyenda.setBackground(new Color(245, 245, 245));
+        leyenda.setBackground(NotaScriptTheme.PANEL);
         leyenda.setBorder(BorderFactory.createMatteBorder(1, 0, 0, 0, Color.LIGHT_GRAY));
-        agregarItemLeyenda(leyenda, new Color(160, 220, 160), "Plegamiento de constantes");
-        agregarItemLeyenda(leyenda, new Color(140, 200, 255), "Propagación de constantes");
-        agregarItemLeyenda(leyenda, new Color(255, 220, 100), "Simplificación algebraica");
-        agregarItemLeyenda(leyenda, new Color(220, 160, 255), "Fuente de propagación");
-        agregarItemLeyenda(leyenda, new Color(255, 185, 100), "Eliminación de temporal");
-        agregarItemLeyenda(leyenda, new Color(235, 235, 235), "Sin cambios");
+        agregarItemLeyenda(leyenda, new Color(0x294537), "Plegamiento de constantes");
+        agregarItemLeyenda(leyenda, new Color(0x293F53), "Propagación de constantes");
+        agregarItemLeyenda(leyenda, new Color(0x4B4228), "Simplificación algebraica");
+        agregarItemLeyenda(leyenda, new Color(0x453351), "Fuente de propagación");
+        agregarItemLeyenda(leyenda, new Color(0x4B3628), "Eliminación de temporal");
+        agregarItemLeyenda(leyenda, NotaScriptTheme.BACKGROUND, "Sin cambios");
         frame.add(leyenda, BorderLayout.SOUTH);
 
         // 6. Tabla con 5 columnas (la 5ª = técnica aplicada)
@@ -1721,18 +1523,18 @@ public void analisisSintactico() {
                 if (!sel) {
                     String tecnica = String.valueOf(t.getModel().getValueAt(row, 4));
                     if (tecnica.equals("—")) {
-                        comp.setBackground(new Color(235, 235, 235));
+                        comp.setBackground(NotaScriptTheme.BACKGROUND);
                     } else if (tecnica.startsWith("Fuente")) {
-                        comp.setBackground(new Color(220, 160, 255));
+                        comp.setBackground(new Color(0x453351));
                     } else if (tecnica.startsWith("Simplif")) {
-                        comp.setBackground(new Color(255, 220, 100));
+                        comp.setBackground(new Color(0x4B4228));
                     } else if (tecnica.contains("Elim") && !tecnica.contains("Prop") && !tecnica.contains("Pleg")) {
-                        comp.setBackground(new Color(255, 185, 100));
+                        comp.setBackground(new Color(0x4B3628));
                     } else if (tecnica.contains("Prop") && !tecnica.contains("Pleg")) {
-                        comp.setBackground(new Color(140, 200, 255));
+                        comp.setBackground(new Color(0x293F53));
                     } else {
                         // Plegamiento (solo o combinado con Propagación + Elim)
-                        comp.setBackground(new Color(160, 220, 160));
+                        comp.setBackground(new Color(0x294537));
                     }
                 }
                 return comp;
@@ -1762,6 +1564,8 @@ public void analisisSintactico() {
     private void generarCodigoEnsamblador() {
         // Verificamos que el parser haya guardado la información exitosamente
         if (this.parserCompilado == null || this.parserCompilado.genC3D.cuadruplos.isEmpty()) {
+            workspace.status.setText("Compila código válido antes de generar ASM");
+            workspace.status.setForeground(NotaScriptTheme.MUTED);
             return; 
         }
 
@@ -1809,7 +1613,7 @@ public void analisisSintactico() {
     private javax.swing.JScrollPane jScrollPane2;
     private javax.swing.JSeparator jSeparator2;
     private javax.swing.JTextArea jtaConsola;
-    public javax.swing.JTextPane jtpCodigo;
+    public org.fife.ui.rsyntaxtextarea.RSyntaxTextArea jtpCodigo;
     private javax.swing.JMenuItem menuID;
     // End of variables declaration//GEN-END:variables
 }

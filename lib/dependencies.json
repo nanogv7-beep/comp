@@ -1,0 +1,32 @@
+[
+  {
+    "file": "AbsoluteLayout.jar",
+    "source": "Existing project: dist/lib/AbsoluteLayout.jar",
+    "sha256": "4730b6fa3c8b815bafa70f998b0f1331df42b828865cb8681a8e6c192db8d4b7"
+  },
+  {
+    "file": "flatlaf-3.5.4.jar",
+    "source": "https://repo.maven.apache.org/maven2/com/formdev/flatlaf/3.5.4/flatlaf-3.5.4.jar",
+    "sha256": "3c34b6aeb2f170a954c4358647eb43b68b447a2c351ff311072f7157a5d4e2fe"
+  },
+  {
+    "file": "java-cup-11b-runtime.jar",
+    "source": "Existing project: dist/lib/java-cup-11b-runtime.jar",
+    "sha256": "1d4be80fcee0d643319bf1e95d8fccc42533ea0e15cb2ff3d3acf4ca5c7316ad"
+  },
+  {
+    "file": "java-cup-11b.jar",
+    "source": "Existing project: dist/lib/java-cup-11b.jar",
+    "sha256": "33f56fcaa9132564125a4a4ea38982f6dd1932f52455c1868119649ce62ca481"
+  },
+  {
+    "file": "jflex-full-1.9.1.jar",
+    "source": "Existing project: dist/lib/jflex-full-1.9.1.jar",
+    "sha256": "fc74075952018aea4a2d2372c0dc7957c28673e62c7019e66ac413c8750a6127"
+  },
+  {
+    "file": "rsyntaxtextarea-3.5.4.jar",
+    "source": "https://repo.maven.apache.org/maven2/com/fifesoft/rsyntaxtextarea/3.5.4/rsyntaxtextarea-3.5.4.jar",
+    "sha256": "596bc21b80775a266cd2257d25fd522e5d720e935610cdfec10ccfca38af7bde"
+  }
+]
