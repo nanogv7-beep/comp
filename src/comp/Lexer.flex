@@ -16,6 +16,12 @@ import comp.Tokens;
 %{
     private Map<String, Tokens> keywords;
 
+    // 2.1 figures remain identifiers so existing variables keep their meaning.
+    // CUP resolves them as musical constants only when no symbol shadows them.
+    public static boolean esFiguraMusical(String texto) {
+        return RitmoMusical.unidadesFigura(texto) != 0;
+    }
+
     public void initKeywords() {
         keywords = new HashMap<>();
         // Palabras reservadas (agrega/quita según necesites; clave en minúsculas)

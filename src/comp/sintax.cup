@@ -31,6 +31,55 @@ parser code {:
         }
     }
 
+    // NotaScript 2.1: validation belongs to the compiler, not to the editor.
+    public NodoC3D validarTempo(NodoC3D valor, int linea, int columna) {
+        if (!valor.tipo.equals("entero")) {
+            reportar_error_semantico("El tempo requiere un entero en BPM.", linea, columna);
+            return new NodoC3D("error", "");
+        }
+        try {
+            int bpm = Integer.parseInt(valor.dir);
+            RitmoMusical.validarTempo(bpm);
+        } catch (NumberFormatException ex) {
+            if (!tablaSimbolos.existe(valor.dir)) {
+                reportar_error_semantico("Valor de tempo fuera de rango.", linea, columna);
+                return new NodoC3D("error", "");
+            }
+        } catch (IllegalArgumentException ex) {
+            reportar_error_semantico(ex.getMessage(), linea, columna);
+            return new NodoC3D("error", "");
+        }
+        return new NodoC3D("tempo", valor.dir);
+    }
+
+    public String resolverDuracion(NodoC3D valor, int linea, int columna) {
+        if (valor == null || valor.tipo.equals("error")) return null;
+        if (valor.tipo.equals("figura")) {
+            String temporal = genC3D.nuevoTemporal();
+            genC3D.agregar("DURACION_FIGURA", valor.dir, "", temporal);
+            return temporal;
+        }
+        if (!valor.tipo.equals("entero")) {
+            reportar_error_semantico("La duración requiere milisegundos enteros o una figura musical.", linea, columna);
+            return null;
+        }
+        // Constants are checked here; computed values are also checked at runtime by both backends.
+        try {
+            long ms = Long.parseLong(valor.dir);
+            if (ms < 1 || ms > RitmoMusical.DURACION_MAXIMA_MS)
+                throw new IllegalArgumentException("La duración debe estar entre 1 y " + RitmoMusical.DURACION_MAXIMA_MS + " ms.");
+        } catch (NumberFormatException ex) {
+            if (valor.dir.chars().allMatch(Character::isDigit)) {
+                reportar_error_semantico("Duración fuera de rango.", linea, columna);
+                return null;
+            }
+        } catch (IllegalArgumentException ex) {
+            reportar_error_semantico(ex.getMessage(), linea, columna);
+            return null;
+        }
+        return valor.dir;
+    }
+
     public ArrayList<String> getErrores() {
         return this.errores;
     }
@@ -312,7 +361,8 @@ non terminal while_cond_start, while_cond, repetir_header;
 non terminal segun_header, caso_header;
 non terminal if_sentencia, while_sentencia, repetir_sentencia;
 non terminal segun_sentencia, casos_segun, caso, defecto_opcional;
-non terminal lista_elementos, elementos, velocidad;
+non terminal lista_elementos, elementos;
+non terminal NodoC3D velocidad;
 
 /* NODOS C3D Y TIPOS: ¡AQUÍ ESTÁ LA CORRECCIÓN DE LOS TIPOS! */
 non terminal NodoC3D expresion, termino, factor;
@@ -396,10 +446,26 @@ DECLARACION ::=
       :}
     | KW_TOCAR error PuntoComa:s
       {: parser.report_context_error("Error en 'tocar'. Use: tocar(nota);", s); :}
+    | KW_TOCAR ParenAper expresion:e Coma expresion:d ParenCierre PuntoComa
+      {:
+          String duracion = parser.resolverDuracion(d, dleft, dright);
+          if (e != null && !e.tipo.equals("error") && duracion != null) {
+              if (e.tipo.equals("nota") || e.tipo.equals("entero")) {
+                  parser.genC3D.agregar("TOCAR", e.dir, duracion, "");
+              } else {
+                  parser.reportar_error_semantico("tocar(nota, duración) requiere una nota o frecuencia entera.", eleft, eright);
+              }
+          }
+      :}
 
       // 5. SILENCIO, ROMPER, CONTINUAR
     | KW_SILENCIO PuntoComa
       {: parser.genC3D.agregar("SILENCIO", "", "", ""); :}
+    | KW_SILENCIO ParenAper expresion:d ParenCierre PuntoComa
+      {:
+          String duracion = parser.resolverDuracion(d, dleft, dright);
+          if (duracion != null) parser.genC3D.agregar("SILENCIO", "", duracion, "");
+      :}
     | KW_ROMPER PuntoComa
       {:
           String lRomper = parser.genC3D.getBreakLabel();
@@ -462,7 +528,10 @@ DECLARACION ::=
       :}
 
       // 9. ESTRUCTURAS MUSICALES
-    | declaracion_musical PuntoComa
+    | declaracion_musical:m PuntoComa
+      {:
+          if (m != null && m.tipo.equals("tempo")) parser.genC3D.agregar("TEMPO", m.dir, "", "");
+      :}
     | declaracion_musical error:s
       {: parser.report_context_error("Falta PUNTO Y COMA ';' al final de la instrucción musical.", s); :}
     ;
@@ -688,7 +757,7 @@ notas_melodia ::=
 
 
 declaracion_musical ::=
-      KW_TEMPO velocidad {: RESULT = new NodoC3D("tempo", ""); :}
+      KW_TEMPO velocidad:v {: RESULT = v; :}
       
     // ACORDE (Valida paréntesis, GUARDA EN MEMORIA y exige 'notas_acorde' min 2)
     | KW_ACORDE Identificador:id ParenAper notas_acorde ParenCierre
@@ -925,7 +994,9 @@ factor ::=
     | Identificador:id
       {:
           String nombreVar = id.toString();
-          if (!parser.tablaSimbolos.existe(nombreVar)) {
+          if (!parser.tablaSimbolos.existe(nombreVar) && RitmoMusical.unidadesFigura(nombreVar) != 0) {
+              RESULT = new NodoC3D("figura", String.valueOf(RitmoMusical.unidadesFigura(nombreVar)));
+          } else if (!parser.tablaSimbolos.existe(nombreVar)) {
               parser.reportar_error_semantico("La variable '" + nombreVar + "' no ha sido declarada.", idleft, idright);
               RESULT = new NodoC3D("error", nombreVar);
           } else {
@@ -963,10 +1034,21 @@ factor ::=
     ;
 
 velocidad ::= 
-      KW_ADAGIO 
-    | KW_ANDANTE 
-    | KW_ALLEGRO
-    | Numero
+      KW_ADAGIO {: RESULT = new NodoC3D("tempo", "60"); :}
+    | KW_ANDANTE {: RESULT = new NodoC3D("tempo", "90"); :}
+    | KW_ALLEGRO {: RESULT = new NodoC3D("tempo", "120"); :}
+    | Numero:n {: RESULT = parser.validarTempo(new NodoC3D("entero", n.toString()), nleft, nright); :}
+    | NumeroDecimal:n {: RESULT = parser.validarTempo(new NodoC3D("decimal", n.toString()), nleft, nright); :}
+    | Identificador:id
+      {:
+          Simbolo simbolo = parser.tablaSimbolos.buscar(id.toString());
+          if (simbolo == null) {
+              parser.reportar_error_semantico("Variable de tempo no declarada: " + id, idleft, idright);
+              RESULT = new NodoC3D("error", "");
+          } else {
+              RESULT = parser.validarTempo(new NodoC3D(simbolo.tipoDato, id.toString()), idleft, idright);
+          }
+      :}
     ;
 
 /* --- REGLAS CON VALIDACIÓN DE OCTAVA (0-8) --- */

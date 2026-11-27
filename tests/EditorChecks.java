@@ -31,6 +31,8 @@ public class EditorChecks {
         type("do9", TokenTypes.ERROR_IDENTIFIER);
         type("do##4", TokenTypes.ERROR_IDENTIFIER);
         type("piano", TokenTypes.IDENTIFIER);
+        type("negra", TokenTypes.RESERVED_WORD_2);
+        type("semicorchea", TokenTypes.RESERVED_WORD_2);
         type("melodiaExtra", TokenTypes.IDENTIFIER);
         type("nombre-invalido", TokenTypes.ERROR_IDENTIFIER);
         type("42", TokenTypes.LITERAL_NUMBER_DECIMAL_INT);

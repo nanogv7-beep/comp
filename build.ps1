@@ -1,6 +1,7 @@
 param(
     [switch]$Run,
-    [switch]$Check
+    [switch]$Check,
+    [switch]$Generate
 )
 $ErrorActionPreference = 'Stop'
 Push-Location $PSScriptRoot
@@ -11,6 +12,10 @@ try {
         if ((Get-FileHash -LiteralPath $dependencyPath -Algorithm SHA256).Hash -ne $dependency.sha256) {
             throw "La dependencia $dependencyPath no coincide con el SHA-256 registrado."
         }
+    }
+    if ($Generate) {
+        & java -cp 'lib/*' src/comp/RutaLexer.java
+        if ($LASTEXITCODE -ne 0) { throw 'Falló la regeneración JFlex/CUP.' }
     }
     New-Item -ItemType Directory -Path 'out/classes', 'out/lib' -Force | Out-Null
     $sourceFiles = @(Get-ChildItem -LiteralPath 'src/comp' -Filter '*.java' | ForEach-Object FullName)
@@ -41,6 +46,8 @@ try {
         if ($LASTEXITCODE -ne 0) { throw 'Falló la comprobación del compilador.' }
         & java '-Djava.awt.headless=true' -cp '.validation/tests;out/classes;lib/*' comp.MidiChecks
         if ($LASTEXITCODE -ne 0) { throw 'Fallaron las comprobaciones MIDI.' }
+        & java '-Djava.awt.headless=true' -cp '.validation/tests;out/classes;lib/*' comp.RitmoChecks
+        if ($LASTEXITCODE -ne 0) { throw 'Fallaron las comprobaciones de ritmo.' }
     }
     Write-Output 'Compilación correcta: out/comp.jar (distribuir junto con out/lib).'
     if ($Run) { & java -jar out/comp.jar }

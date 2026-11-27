@@ -40,15 +40,16 @@ public class MidiGuiSmoke {
     public static void main(String[] args) throws Exception {
         Path root = Path.of(args[0]);
         List<Integer> emitted = new CopyOnWriteArrayList<>();
+        List<Long> starts = new CopyOnWriteArrayList<>(), ends = new CopyOnWriteArrayList<>(), closeStarts = new CopyOnWriteArrayList<>();
         AtomicInteger opened = new AtomicInteger(), closed = new AtomicInteger();
         ReproductorMidi player = new ReproductorMidi(() -> {
             ReproductorMidi.Salida output = new ReproductorMidi.SalidaJavaSound();
             opened.incrementAndGet();
             return new ReproductorMidi.Salida() {
-                public void iniciarNota(int n) { emitted.add(n); output.iniciarNota(n); }
-                public void terminarNota(int n) { output.terminarNota(n); }
+                public void iniciarNota(int n) { starts.add(System.nanoTime()); emitted.add(n); output.iniciarNota(n); }
+                public void terminarNota(int n) { ends.add(System.nanoTime()); output.terminarNota(n); }
                 public void apagar() { output.apagar(); }
-                public void close() { try { output.close(); } finally { closed.incrementAndGet(); } }
+                public void close() { closeStarts.add(System.nanoTime()); try { output.close(); } finally { closed.incrementAndGet(); } }
             };
         });
         try {
@@ -80,9 +81,27 @@ public class MidiGuiSmoke {
             edt(() -> check(workspace.status.getText().equals("Reproducción finalizada"), workspace.status.getText()));
             check(Files.readString(Path.of("NotaScript_Output.asm")).startsWith("ASM sentinel"), "MIDI rewrote ASM");
 
+            int[] songMs = {125, 125, 250, 375, 250, 250, 250, 125, 125, 125};
+            for (int i = 0; i < 40; i++) timing(songMs[i % 10], starts.get(i), ends.get(i), "Megalovania note " + i);
+            timing(500, ends.get(39), closeStarts.get(0), "Megalovania final rest");
+
+            final int timingOffset = emitted.size();
+            edt(() -> {
+                ide.cargarCodigo("seccion: Pulso { tocar(do4, 125); silencio(125); tocar(re4, 250); silencio(250); "
+                    + "tocar(mi4, 500); silencio(500); tocar(fa4, 1000); silencio(1000); } fin");
+                workspace.reproducir.doClick();
+            });
+            finished(player);
+            int[] holds = {125, 250, 500, 1000};
+            for (int i = 0; i < holds.length; i++) {
+                timing(holds[i], starts.get(timingOffset + i), ends.get(timingOffset + i), "Explicit note " + holds[i]);
+                long next = i < 3 ? starts.get(timingOffset + i + 1) : closeStarts.get(1);
+                timing(holds[i], ends.get(timingOffset + i), next, "Explicit rest " + holds[i]);
+            }
+
             final int count = emitted.size();
             edt(() -> {
-                ide.cargarCodigo("seccion: Larga { repetir 32000 veces { tocar(do4); } } fin");
+                ide.cargarCodigo("seccion: Larga { tocar(do4, 30000); } fin");
                 workspace.reproducir.doClick();
             });
             waitFor(() -> emitted.size() > count, 5000);
@@ -141,7 +160,7 @@ public class MidiGuiSmoke {
             edt(() -> ide.dispose());
             finished(player);
             check(opened.get() == closed.get(), "MIDI devices leaked: " + opened + "/" + closed);
-            System.out.println("REAL MIDI GUI OK: Megalovania 40 notes in order; Swing heartbeat=" + pulses.get()
+            System.out.println("REAL MIDI GUI OK: Megalovania 40 notes/rhythm; 125/250/500/1000 ms notes and rests; Swing heartbeat=" + pulses.get()
                 + "; Stop handler=" + stopHandlerMs + " ms; input/cancel/restart/edit/window close; devices closed=" + closed.get() + ".");
         } finally {
             edt(() -> {
@@ -151,5 +170,10 @@ public class MidiGuiSmoke {
             player.close();
         }
         System.exit(0);
+    }
+
+    private static void timing(int expected, long start, long end, String message) {
+        long elapsed = TimeUnit.NANOSECONDS.toMillis(end - start);
+        check(elapsed >= expected - 8 && elapsed <= expected + 250, message + ": " + elapsed + " ms, expected " + expected);
     }
 }

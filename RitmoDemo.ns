@@ -1,0 +1,29 @@
+// NotaScript 2.1: milisegundos, figuras, BPM y compatibilidad.
+seccion: RitmoDemo {
+    tempo 120;
+    definir n_re = nota RE octava 4;
+
+    tocar(n_re, 125);
+    silencio(125);
+    tocar(n_re, 250);
+    silencio(250);
+    tocar(n_re, 500);
+    silencio(500);
+    tocar(n_re, 1000);
+    silencio(1000);
+
+    // Las instrucciones antiguas siguen durando 250 ms.
+    tocar(n_re);
+    silencio;
+
+    // A 120 BPM: 2000, 1000, 500, 250 y 125 ms.
+    tocar(n_re, redonda);
+    tocar(n_re, blanca);
+    tocar(n_re, negra);
+    tocar(n_re, corchea);
+    tocar(n_re, semicorchea);
+
+    tempo 60;
+    tocar(n_re, negra);
+    silencio(corchea);
+} fin

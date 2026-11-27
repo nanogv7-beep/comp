@@ -22,7 +22,8 @@ public class NotaScriptTokenMaker extends AbstractTokenMaker {
             if (name.startsWith("KW_")) return TokenTypes.RESERVED_WORD;
             if (name.equals("Numero")) return TokenTypes.LITERAL_NUMBER_DECIMAL_INT;
             if (name.equals("NumeroDecimal")) return TokenTypes.LITERAL_NUMBER_FLOAT;
-            if (name.equals("Identificador")) return TokenTypes.IDENTIFIER;
+            if (name.equals("Identificador")) return Lexer.esFiguraMusical(text)
+                    ? TokenTypes.RESERVED_WORD_2 : TokenTypes.IDENTIFIER;
             return TokenTypes.OPERATOR;
         } catch (Exception ex) { return TokenTypes.ERROR_IDENTIFIER; }
     }

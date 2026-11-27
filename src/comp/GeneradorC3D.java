@@ -74,6 +74,13 @@ public class GeneradorC3D {
             }
         }
 
+        // Global substitution has no dominance information. With rhythm and branches,
+        // an assignment in an untaken block must not become a constant duration/tempo.
+        boolean ritmo = cuadruplos.stream().anyMatch(RitmoMusical::usaRitmo);
+        boolean saltos = cuadruplos.stream().anyMatch(q -> q.operador.equals("GOTO")
+                || q.operador.equals("IF_FALSE") || q.operador.equals("IF_TRUE"));
+        if (ritmo && saltos) constMap.clear();
+
         // ================================================================
         // PASO 1: Propagación + Plegamiento de constantes + Simplificación
         // ================================================================

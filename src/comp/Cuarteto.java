@@ -1,5 +1,12 @@
 package comp;
 
+/**
+ * C3D shared by the MIDI and ASM backends. Rhythm ABI (2.1):
+ * TOCAR: arg1=frequency/value, arg2=milliseconds; SILENCIO: arg2=milliseconds.
+ * An empty duration keeps the legacy 250 ms. TEMPO uses arg1=BPM.
+ * DURACION_FIGURA: arg1=sixteenth-note units, resultado=milliseconds temporary,
+ * evaluated against the current runtime BPM. Labels and ordinary operations are unchanged.
+ */
 public class Cuarteto {
     public String operador;
     public String arg1;

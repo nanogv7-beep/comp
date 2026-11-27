@@ -11,6 +11,7 @@ public class GeneradorASM {
 
     public void generarArchivo(ArrayList<Cuarteto> cuadruplos, String rutaSalida) {
         try (PrintWriter writer = new PrintWriter(new FileWriter(rutaSalida))) {
+            RitmoASM ritmo = new RitmoASM(cuadruplos);
             
             // 1. RECOLECCIÓN DINÁMICA DE VARIABLES (.DATA)
             Set<String> variables = new HashSet<>();
@@ -46,6 +47,7 @@ public class GeneradorASM {
             
             // 3. SEGMENTO DE DATOS
             writer.println(".DATA");
+            ritmo.datos(writer);
             for (String v : variables) {
                 writer.println("    " + v + " DW 0  ; Variable o temporal");
             }
@@ -275,13 +277,22 @@ public class GeneradorASM {
                         break;
 
                     case "TOCAR":
+                        ritmo.duracion(writer, formatearDuracion(c.arg2), suf);
                         // Pasamos el argumento a CX para que la subrutina sepa qué nota tocar
                         writer.println("    MOV CX, " + formatear(c.arg1) + " ; Frecuencia de la nota");
                         writer.println("    CALL RUTINA_SONIDO");
                         break;
 
                     case "SILENCIO":
+                        ritmo.duracion(writer, formatearDuracion(c.arg2), suf);
                         writer.println("    CALL RUTINA_SILENCIO");
+                        break;
+
+                    case "TEMPO":
+                        ritmo.tempo(writer, formatear(c.arg1), suf);
+                        break;
+                    case "DURACION_FIGURA":
+                        ritmo.figura(writer, formatear(c.arg1), c.resultado, suf);
                         break;
 
                     // Soporte para futuros cuádruplos de control de flujo
@@ -296,13 +307,15 @@ public class GeneradorASM {
                     case "IF_FALSE":
                         writer.println("    MOV AX, " + formatear(c.arg1));
                         writer.println("    CMP AX, 0");
-                        writer.println("    JE " + c.resultado);
+                        if (ritmo.activo) ritmo.saltoCondicional(writer, c.operador, c.resultado, suf);
+                        else writer.println("    JE " + c.resultado);
                         break;
 
                     case "IF_TRUE":
                         writer.println("    MOV AX, " + formatear(c.arg1));
                         writer.println("    CMP AX, 0");
-                        writer.println("    JNE " + c.resultado);
+                        if (ritmo.activo) ritmo.saltoCondicional(writer, c.operador, c.resultado, suf);
+                        else writer.println("    JNE " + c.resultado);
                         break;
 
                     case "ROMPER":
@@ -381,21 +394,25 @@ public class GeneradorASM {
             writer.println("    RET");
             writer.println("RUTINA_SILENCIO ENDP\n");
 
-            // --- RETARDO (~250 ms via BIOS INT 15h AH=86h) ---
-            // CX:DX = microsegundos; 250000 us = 0x0003D090h
-            writer.println("RETARDO PROC");
-            writer.println("    PUSH AX");
-            writer.println("    PUSH CX");
-            writer.println("    PUSH DX");
-            writer.println("    MOV AH, 86h         ; BIOS Wait");
-            writer.println("    MOV CX, 0003h       ; ~250 ms = 250000 us = 0x0003D090h");
-            writer.println("    MOV DX, 0D090h");
-            writer.println("    INT 15h");
-            writer.println("    POP DX");
-            writer.println("    POP CX");
-            writer.println("    POP AX");
-            writer.println("    RET");
-            writer.println("RETARDO ENDP\n");
+            if (ritmo.activo) {
+                ritmo.retardo(writer);
+            } else {
+                // --- RETARDO (~250 ms via BIOS INT 15h AH=86h) ---
+                // CX:DX = microsegundos; 250000 us = 0x0003D090h
+                writer.println("RETARDO PROC");
+                writer.println("    PUSH AX");
+                writer.println("    PUSH CX");
+                writer.println("    PUSH DX");
+                writer.println("    MOV AH, 86h         ; BIOS Wait");
+                writer.println("    MOV CX, 0003h       ; ~250 ms = 250000 us = 0x0003D090h");
+                writer.println("    MOV DX, 0D090h");
+                writer.println("    INT 15h");
+                writer.println("    POP DX");
+                writer.println("    POP CX");
+                writer.println("    POP AX");
+                writer.println("    RET");
+                writer.println("RETARDO ENDP\n");
+                }
 
             // --- IMPRIMIR_NUM: imprime AX como decimal con salto de línea ---
             writer.println("IMPRIMIR_NUM PROC");
@@ -474,6 +491,10 @@ public class GeneradorASM {
                 && !str.equals("<")
                 && !str.equals(">=")
                 && !str.equals("<=");
+    }
+
+    private String formatearDuracion(String valor) {
+        return valor == null || valor.isEmpty() ? "" : formatear(valor);
     }
 
     private boolean esNumero(String str) {

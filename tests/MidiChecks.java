@@ -59,7 +59,7 @@ public class MidiChecks {
     }
 
     public static void main(String[] args) throws Exception {
-        sintax parser = compilar(Files.readString(Path.of("Megalovania.ns")));
+        sintax parser = compilar(Files.readString(Path.of("tests/fixtures/megalovania-2.0.ns")));
         ProgramaMusical megalo = ProgramaMusical.desde(parser);
         List<Integer> esperado = new ArrayList<>();
         for (int bajo : new int[]{62, 60, 59, 58})

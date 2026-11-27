@@ -6,7 +6,7 @@ import java.util.function.BooleanSupplier;
 
 /** Immutable snapshot of original C3D. Executes control flow instead of flattening the source. */
 public final class ProgramaMusical {
-    public static final int DURACION_MS = 250;
+    public static final int DURACION_MS = RitmoMusical.DURACION_PREDETERMINADA_MS;
 
     public interface Eventos {
         void tocar(int notaMidi, int duracionMs) throws Exception;
@@ -43,8 +43,11 @@ public final class ProgramaMusical {
         for (Cuarteto q : compilado.genC3D.cuadruplos) {
             if (q.operador.equals("LABEL") && labels.put(q.resultado, codigo.size()) != null)
                 throw new IllegalArgumentException("Etiqueta duplicada: " + q.resultado);
+            String duracion = q.arg2;
+            if ((q.operador.equals("TOCAR") || q.operador.equals("SILENCIO"))
+                    && (duracion == null || duracion.isEmpty())) duracion = String.valueOf(DURACION_MS);
             codigo.add(new Instruccion(q.operador, operando(q.arg1, variables, compilado),
-                    operando(q.arg2, variables, compilado), q.resultado));
+                    operando(duracion, variables, compilado), q.resultado));
         }
         for (Instruccion q : codigo) {
             if (Set.of("GOTO", "IF_FALSE", "IF_TRUE").contains(q.op) && !labels.containsKey(q.destino))
@@ -87,6 +90,7 @@ public final class ProgramaMusical {
     public void ejecutar(Eventos eventos, BooleanSupplier cancelado) throws Exception {
         Map<String, Object> memoria = new HashMap<>();
         int pc = 0;
+        int bpm = RitmoMusical.BPM_PREDETERMINADO;
         long pasos = 0;
         while (pc < instrucciones.size()) {
             if (cancelado.getAsBoolean() || Thread.currentThread().isInterrupted()) throw new InterruptedException();
@@ -100,12 +104,17 @@ public final class ProgramaMusical {
                 case "GOTO": pc = etiquetas.get(q.destino); break;
                 case "IF_FALSE": if (numero(a) == 0) pc = etiquetas.get(q.destino); break;
                 case "IF_TRUE": if (numero(a) != 0) pc = etiquetas.get(q.destino); break;
+                case "TEMPO": bpm = RitmoMusical.validarTempo((short) numero(a)); break;
+                case "DURACION_FIGURA":
+                    memoria.put(q.destino, RitmoMusical.duracionFigura(numero(a), bpm));
+                    break;
                 case "TOCAR":
                     int frecuencia = numero(a);
+                    int ms = RitmoMusical.validarDuracion((short) numero(b));
                     // The 8086 sound routine returns immediately for frequencies below 40 Hz.
-                    if (frecuencia >= 40) eventos.tocar(frecuenciaAMidi(frecuencia), DURACION_MS);
+                    if (frecuencia >= 40) eventos.tocar(frecuenciaAMidi(frecuencia), ms);
                     break;
-                case "SILENCIO": eventos.silencio(DURACION_MS); break;
+                case "SILENCIO": eventos.silencio(RitmoMusical.validarDuracion((short) numero(b))); break;
                 case "LEER":
                     String entrada = eventos.leer(String.valueOf(a));
                     try { memoria.put(q.destino, Integer.parseInt(entrada.trim()) & 0xffff); }

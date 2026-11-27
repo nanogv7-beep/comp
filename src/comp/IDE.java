@@ -441,7 +441,7 @@ public class IDE extends javax.swing.JFrame {
             boolean aceptado = reproductorMidi.reproducir(programa, new ReproductorMidi.Observador() {
                 @Override public void iniciado() {
                     javax.swing.SwingUtilities.invokeLater(() -> {
-                        if (version == versionReproduccion) workspace.status.setText("Reproduciendo MIDI · 250 ms por nota");
+                        if (version == versionReproduccion) workspace.status.setText("Reproduciendo MIDI · ritmo del programa");
                     });
                 }
                 @Override public String leer(String mensaje) throws Exception { return entrada.leer(mensaje); }

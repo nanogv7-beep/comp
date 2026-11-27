@@ -64,6 +64,7 @@ public final class NotaScriptTheme {
             if (style != null) { style.foreground = TEXT; style.background = null; style.font = null; }
         }
         scheme.getStyle(TokenTypes.RESERVED_WORD).foreground = PURPLE;
+        scheme.getStyle(TokenTypes.RESERVED_WORD_2).foreground = new Color(0x8CCEE8);
         scheme.getStyle(TokenTypes.LITERAL_CHAR).foreground = new Color(0xF3BC82);
         scheme.getStyle(TokenTypes.LITERAL_STRING_DOUBLE_QUOTE).foreground = GREEN;
         scheme.getStyle(TokenTypes.LITERAL_BOOLEAN).foreground = new Color(0xF29CCB);
