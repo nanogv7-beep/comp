@@ -385,9 +385,9 @@ public class IDE extends javax.swing.JFrame {
                 jtaConsola.setForeground(NotaScriptTheme.GREEN); // Verde
                 
                 // >>> AQUÍ INYECTAMOS LA GENERACIÓN AUTOMÁTICA <<<
-                if (generarAsm) generarCodigoEnsamblador();
                 workspace.status.setText("Compilación exitosa");
                 workspace.status.setForeground(NotaScriptTheme.GREEN);
+                if (generarAsm) generarCodigoEnsamblador();
                 
             } else {
                 // 4. ORDENAR y MOSTRAR
@@ -434,14 +434,14 @@ public class IDE extends javax.swing.JFrame {
             long version = ++versionReproduccion;
             EntradaReproduccion entrada = new EntradaReproduccion(this);
             entradaMidi = entrada;
-            workspace.status.setText("Abriendo sintetizador MIDI…");
+            workspace.status.setText("Preparando reproducción MIDI…");
             workspace.status.setForeground(NotaScriptTheme.PURPLE);
             workspace.reproducir.setEnabled(false);
             workspace.detener.setEnabled(true);
             boolean aceptado = reproductorMidi.reproducir(programa, new ReproductorMidi.Observador() {
                 @Override public void iniciado() {
                     javax.swing.SwingUtilities.invokeLater(() -> {
-                        if (version == versionReproduccion) workspace.status.setText("Reproduciendo MIDI · ritmo del programa");
+                        if (version == versionReproduccion) workspace.status.setText("Reproduciendo MIDI");
                     });
                 }
                 @Override public String leer(String mensaje) throws Exception { return entrada.leer(mensaje); }
@@ -1567,6 +1567,14 @@ public void analisisSintactico() {
             workspace.status.setText("Compila código válido antes de generar ASM");
             workspace.status.setForeground(NotaScriptTheme.MUTED);
             return; 
+        }
+        try {
+            InstrumentosMidi.validarAsm(this.parserCompilado.genC3D.cuadruplos);
+        } catch (IllegalArgumentException ex) {
+            jtaConsola.append("\n\nASM: " + ex.getMessage() + "\n");
+            workspace.status.setText("Compilación válida · este programa requiere MIDI");
+            workspace.status.setForeground(NotaScriptTheme.MUTED);
+            return;
         }
 
         // 1. Ejecutamos la optimización "silenciosamente" (en memoria) 

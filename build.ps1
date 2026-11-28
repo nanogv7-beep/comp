@@ -48,6 +48,8 @@ try {
         if ($LASTEXITCODE -ne 0) { throw 'Fallaron las comprobaciones MIDI.' }
         & java '-Djava.awt.headless=true' -cp '.validation/tests;out/classes;lib/*' comp.RitmoChecks
         if ($LASTEXITCODE -ne 0) { throw 'Fallaron las comprobaciones de ritmo.' }
+        & java '-Djava.awt.headless=true' -cp '.validation/tests;out/classes;lib/*' comp.MultipistaChecks
+        if ($LASTEXITCODE -ne 0) { throw 'Fallaron las comprobaciones multipista.' }
     }
     Write-Output 'Compilación correcta: out/comp.jar (distribuir junto con out/lib).'
     if ($Run) { & java -jar out/comp.jar }

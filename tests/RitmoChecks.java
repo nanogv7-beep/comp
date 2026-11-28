@@ -115,7 +115,7 @@ public class RitmoChecks {
         asm(collision, output.resolve("collision.asm"));
         check(Files.readString(output.resolve("collision.asm")).contains("__NS21_1_BPM DW 120"), "Runtime namespace collision");
 
-        sintax song = MidiChecks.compilar(Files.readString(Path.of("Megalovania.ns")));
+        sintax song = MidiChecks.compilar(Files.readString(Path.of("tests/fixtures/megalovania-2.1.ns")));
         List<Evento> songEvents = equivalentes(song);
         int[] lengths = {125, 125, 250, 375, 250, 250, 250, 125, 125, 125};
         List<Evento> expectedSong = new ArrayList<>();

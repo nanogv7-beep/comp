@@ -6,6 +6,9 @@ package comp;
  * An empty duration keeps the legacy 250 ms. TEMPO uses arg1=BPM.
  * DURACION_FIGURA: arg1=sixteenth-note units, resultado=milliseconds temporary,
  * evaluated against the current runtime BPM. Labels and ordinary operations are unchanged.
+ * 2.2: PISTA_INICIO arg1=name, arg2=GM program, resultado=scope; PISTA_FIN closes it.
+ * ACORDE arg1=frequency operands separated by '|', arg2=ms. Planning resolves these
+ * into PartituraMidi.EventoMusical (track, start, duration, note, program, channel).
  */
 public class Cuarteto {
     public String operador;

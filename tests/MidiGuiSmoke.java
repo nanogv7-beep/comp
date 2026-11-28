@@ -53,7 +53,7 @@ public class MidiGuiSmoke {
             };
         });
         try {
-            String song = Files.readString(root.resolve("Megalovania.ns"));
+            String song = Files.readString(root.resolve("tests/fixtures/megalovania-2.1.ns"));
             Files.writeString(Path.of("NotaScript_Output.asm"), "ASM sentinel: MIDI must preserve this file");
             edt(() -> {
                 NotaScriptTheme.install();

@@ -1,0 +1,33 @@
+// NotaScript 2.2: tres pistas simultaneas, tres instrumentos y acordes.
+// F6 reproduce. Mayus+F6 detiene todas las voces.
+// Este programa requiere MIDI; ASM conserva su salida anterior y muestra un diagnostico.
+seccion: Concierto {
+    tempo 120;
+
+    pista melodia instrumento piano {
+        definir vuelta = 0;
+        repetir 2 veces {
+            tocar(DO5, negra);
+            tocar(MI5, negra);
+            tocar(SOL5, blanca);
+            vuelta = vuelta + 1;
+            si_ (vuelta == 1) { silencio(corchea); }
+        }
+    }
+
+    pista bajo instrumento bajo_electrico {
+        definir vuelta = 0;
+        mientras (vuelta < 2) {
+            tocar(DO2, blanca);
+            tocar(SOL2, blanca);
+            vuelta = vuelta + 1;
+        }
+    }
+
+    pista armonia instrumento cuerdas {
+        repetir 2 veces {
+            acorde(DO4, MI4, SOL4, blanca);
+            acorde(FA4, LA4, DO5, blanca);
+        }
+    }
+} fin

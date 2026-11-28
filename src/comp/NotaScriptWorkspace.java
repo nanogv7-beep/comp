@@ -25,7 +25,7 @@ final class NotaScriptWorkspace extends JPanel {
         brand.setFont(brand.getFont().deriveFont(Font.BOLD, 19f));
         brand.setForeground(NotaScriptTheme.PURPLE);
         tools.add(brand);
-        JLabel version = new JLabel("  2.1   ");
+        JLabel version = new JLabel("  2.2   ");
         version.setForeground(NotaScriptTheme.MUTED);
         tools.add(version);
         tools.addSeparator(new Dimension(20, 24));

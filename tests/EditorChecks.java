@@ -30,7 +30,11 @@ public class EditorChecks {
         for (String note : new String[]{"si", "Do#4", "reb3", "SOL8"}) type(note, TokenTypes.LITERAL_CHAR);
         type("do9", TokenTypes.ERROR_IDENTIFIER);
         type("do##4", TokenTypes.ERROR_IDENTIFIER);
-        type("piano", TokenTypes.IDENTIFIER);
+        type("piano", TokenTypes.RESERVED_WORD_2);
+        type("pista", TokenTypes.RESERVED_WORD_2);
+        type("instrumento", TokenTypes.RESERVED_WORD_2);
+        check(new Lexer(new java.io.StringReader("pista")).nextToken().getType() == Tokens.Identificador,
+            "Contextual pista must preserve old identifiers");
         type("negra", TokenTypes.RESERVED_WORD_2);
         type("semicorchea", TokenTypes.RESERVED_WORD_2);
         type("melodiaExtra", TokenTypes.IDENTIFIER);

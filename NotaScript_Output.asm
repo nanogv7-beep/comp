@@ -10,6 +10,7 @@
     __NS21_MS DW 250
     __NS21_MSG_VAL DB 'Error: tempo, figura o duracion fuera de rango.', 13, 10, '$'
     __NS21_MSG_BIOS DB 'Error: BIOS INT 15h/AH=86h no disponible.', 13, 10, '$'
+    t1 DW 0  ; Variable o temporal
     inBufLen DB 31
     inBufCnt DB 0
     inBufData DB 31 DUP(0)
@@ -31,22 +32,32 @@ __NS21_MIN_1:
 __NS21_MAX_1:
     MOV __NS21_BPM, AX
 
-    ; Instrucción: TOCAR RE4 130 
-    MOV AX, 130
+    ; Instrucción: DURACION_FIGURA 4  t1
+    MOV AX, 4
     CMP AX, 1
-    JGE __NS21_MIN_2
+    JE __NS21_FIG_OK_2
+    CMP AX, 2
+    JE __NS21_FIG_OK_2
+    CMP AX, 4
+    JE __NS21_FIG_OK_2
+    CMP AX, 8
+    JE __NS21_FIG_OK_2
+    CMP AX, 16
+    JE __NS21_FIG_OK_2
     JMP __NS21_ERROR_VAL
-__NS21_MIN_2:
-    CMP AX, 30000
-    JLE __NS21_MAX_2
-    JMP __NS21_ERROR_VAL
-__NS21_MAX_2:
-    MOV __NS21_MS, AX
-    MOV CX, 294 ; Frecuencia de la nota
-    CALL RUTINA_SONIDO
+__NS21_FIG_OK_2:
+    MOV BX, AX
+    MOV AX, 15000
+    MUL BX              ; DX:AX = 15000 * unidades
+    MOV BX, __NS21_BPM
+    SHR BX, 1
+    ADD AX, BX          ; redondear al milisegundo mas cercano
+    ADC DX, 0
+    DIV WORD PTR __NS21_BPM
+    MOV t1, AX
 
-    ; Instrucción: TOCAR RE4 131 
-    MOV AX, 131
+    ; Instrucción: SILENCIO  t1 
+    MOV AX, t1
     CMP AX, 1
     JGE __NS21_MIN_3
     JMP __NS21_ERROR_VAL
@@ -56,11 +67,10 @@ __NS21_MIN_3:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_3:
     MOV __NS21_MS, AX
-    MOV CX, 294 ; Frecuencia de la nota
-    CALL RUTINA_SONIDO
+    CALL RUTINA_SILENCIO
 
-    ; Instrucción: TOCAR RE5 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR RE4 130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_4
     JMP __NS21_ERROR_VAL
@@ -70,11 +80,11 @@ __NS21_MIN_4:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_4:
     MOV __NS21_MS, AX
-    MOV CX, 587 ; Frecuencia de la nota
+    MOV CX, 294 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA4 391 
-    MOV AX, 391
+    ; Instrucción: TOCAR RE4 131 
+    MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_5
     JMP __NS21_ERROR_VAL
@@ -84,10 +94,10 @@ __NS21_MIN_5:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_5:
     MOV __NS21_MS, AX
-    MOV CX, 440 ; Frecuencia de la nota
+    MOV CX, 294 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL#4 261 
+    ; Instrucción: TOCAR RE5 261 
     MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_6
@@ -98,11 +108,11 @@ __NS21_MIN_6:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_6:
     MOV __NS21_MS, AX
-    MOV CX, 415 ; Frecuencia de la nota
+    MOV CX, 587 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL4 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR LA4 391 
+    MOV AX, 391
     CMP AX, 1
     JGE __NS21_MIN_7
     JMP __NS21_ERROR_VAL
@@ -112,10 +122,10 @@ __NS21_MIN_7:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_7:
     MOV __NS21_MS, AX
-    MOV CX, 392 ; Frecuencia de la nota
+    MOV CX, 440 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA4 261 
+    ; Instrucción: TOCAR SOL#4 261 
     MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_8
@@ -126,11 +136,11 @@ __NS21_MIN_8:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_8:
     MOV __NS21_MS, AX
-    MOV CX, 349 ; Frecuencia de la nota
+    MOV CX, 415 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE4 130 
-    MOV AX, 130
+    ; Instrucción: TOCAR SOL4 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_9
     JMP __NS21_ERROR_VAL
@@ -140,11 +150,11 @@ __NS21_MIN_9:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_9:
     MOV __NS21_MS, AX
-    MOV CX, 294 ; Frecuencia de la nota
+    MOV CX, 392 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA4 131 
-    MOV AX, 131
+    ; Instrucción: TOCAR FA4 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_10
     JMP __NS21_ERROR_VAL
@@ -157,7 +167,7 @@ __NS21_MAX_10:
     MOV CX, 349 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL4 130 
+    ; Instrucción: TOCAR RE4 130 
     MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_11
@@ -168,11 +178,11 @@ __NS21_MIN_11:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_11:
     MOV __NS21_MS, AX
-    MOV CX, 392 ; Frecuencia de la nota
+    MOV CX, 294 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR DO4 130 
-    MOV AX, 130
+    ; Instrucción: TOCAR FA4 131 
+    MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_12
     JMP __NS21_ERROR_VAL
@@ -182,11 +192,11 @@ __NS21_MIN_12:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_12:
     MOV __NS21_MS, AX
-    MOV CX, 262 ; Frecuencia de la nota
+    MOV CX, 349 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR DO4 131 
-    MOV AX, 131
+    ; Instrucción: TOCAR SOL4 130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_13
     JMP __NS21_ERROR_VAL
@@ -196,11 +206,11 @@ __NS21_MIN_13:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_13:
     MOV __NS21_MS, AX
-    MOV CX, 262 ; Frecuencia de la nota
+    MOV CX, 392 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE5 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR DO4 130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_14
     JMP __NS21_ERROR_VAL
@@ -210,11 +220,11 @@ __NS21_MIN_14:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_14:
     MOV __NS21_MS, AX
-    MOV CX, 587 ; Frecuencia de la nota
+    MOV CX, 262 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA4 391 
-    MOV AX, 391
+    ; Instrucción: TOCAR DO4 131 
+    MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_15
     JMP __NS21_ERROR_VAL
@@ -224,10 +234,10 @@ __NS21_MIN_15:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_15:
     MOV __NS21_MS, AX
-    MOV CX, 440 ; Frecuencia de la nota
+    MOV CX, 262 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL#4 261 
+    ; Instrucción: TOCAR RE5 261 
     MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_16
@@ -238,11 +248,11 @@ __NS21_MIN_16:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_16:
     MOV __NS21_MS, AX
-    MOV CX, 415 ; Frecuencia de la nota
+    MOV CX, 587 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL4 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR LA4 391 
+    MOV AX, 391
     CMP AX, 1
     JGE __NS21_MIN_17
     JMP __NS21_ERROR_VAL
@@ -252,10 +262,10 @@ __NS21_MIN_17:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_17:
     MOV __NS21_MS, AX
-    MOV CX, 392 ; Frecuencia de la nota
+    MOV CX, 440 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA4 261 
+    ; Instrucción: TOCAR SOL#4 261 
     MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_18
@@ -266,11 +276,11 @@ __NS21_MIN_18:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_18:
     MOV __NS21_MS, AX
-    MOV CX, 349 ; Frecuencia de la nota
+    MOV CX, 415 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE4 130 
-    MOV AX, 130
+    ; Instrucción: TOCAR SOL4 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_19
     JMP __NS21_ERROR_VAL
@@ -280,11 +290,11 @@ __NS21_MIN_19:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_19:
     MOV __NS21_MS, AX
-    MOV CX, 294 ; Frecuencia de la nota
+    MOV CX, 392 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA4 130 
-    MOV AX, 130
+    ; Instrucción: TOCAR FA4 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_20
     JMP __NS21_ERROR_VAL
@@ -297,8 +307,8 @@ __NS21_MAX_20:
     MOV CX, 349 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL4 131 
-    MOV AX, 131
+    ; Instrucción: TOCAR RE4 130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_21
     JMP __NS21_ERROR_VAL
@@ -308,10 +318,10 @@ __NS21_MIN_21:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_21:
     MOV __NS21_MS, AX
-    MOV CX, 392 ; Frecuencia de la nota
+    MOV CX, 294 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SI3 130 
+    ; Instrucción: TOCAR FA4 130 
     MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_22
@@ -322,10 +332,10 @@ __NS21_MIN_22:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_22:
     MOV __NS21_MS, AX
-    MOV CX, 247 ; Frecuencia de la nota
+    MOV CX, 349 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SI3 131 
+    ; Instrucción: TOCAR SOL4 131 
     MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_23
@@ -336,11 +346,11 @@ __NS21_MIN_23:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_23:
     MOV __NS21_MS, AX
-    MOV CX, 247 ; Frecuencia de la nota
+    MOV CX, 392 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE5 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR SI3 130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_24
     JMP __NS21_ERROR_VAL
@@ -350,11 +360,11 @@ __NS21_MIN_24:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_24:
     MOV __NS21_MS, AX
-    MOV CX, 587 ; Frecuencia de la nota
+    MOV CX, 247 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA4 391 
-    MOV AX, 391
+    ; Instrucción: TOCAR SI3 131 
+    MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_25
     JMP __NS21_ERROR_VAL
@@ -364,10 +374,10 @@ __NS21_MIN_25:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_25:
     MOV __NS21_MS, AX
-    MOV CX, 440 ; Frecuencia de la nota
+    MOV CX, 247 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL#4 261 
+    ; Instrucción: TOCAR RE5 261 
     MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_26
@@ -378,11 +388,11 @@ __NS21_MIN_26:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_26:
     MOV __NS21_MS, AX
-    MOV CX, 415 ; Frecuencia de la nota
+    MOV CX, 587 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL4 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR LA4 391 
+    MOV AX, 391
     CMP AX, 1
     JGE __NS21_MIN_27
     JMP __NS21_ERROR_VAL
@@ -392,10 +402,10 @@ __NS21_MIN_27:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_27:
     MOV __NS21_MS, AX
-    MOV CX, 392 ; Frecuencia de la nota
+    MOV CX, 440 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA4 261 
+    ; Instrucción: TOCAR SOL#4 261 
     MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_28
@@ -406,11 +416,11 @@ __NS21_MIN_28:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_28:
     MOV __NS21_MS, AX
-    MOV CX, 349 ; Frecuencia de la nota
+    MOV CX, 415 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE4 130 
-    MOV AX, 130
+    ; Instrucción: TOCAR SOL4 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_29
     JMP __NS21_ERROR_VAL
@@ -420,11 +430,11 @@ __NS21_MIN_29:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_29:
     MOV __NS21_MS, AX
-    MOV CX, 294 ; Frecuencia de la nota
+    MOV CX, 392 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA4 130 
-    MOV AX, 130
+    ; Instrucción: TOCAR FA4 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_30
     JMP __NS21_ERROR_VAL
@@ -437,8 +447,8 @@ __NS21_MAX_30:
     MOV CX, 349 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL4 131 
-    MOV AX, 131
+    ; Instrucción: TOCAR RE4 130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_31
     JMP __NS21_ERROR_VAL
@@ -448,10 +458,10 @@ __NS21_MIN_31:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_31:
     MOV __NS21_MS, AX
-    MOV CX, 392 ; Frecuencia de la nota
+    MOV CX, 294 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA#3 130 
+    ; Instrucción: TOCAR FA4 130 
     MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_32
@@ -462,10 +472,10 @@ __NS21_MIN_32:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_32:
     MOV __NS21_MS, AX
-    MOV CX, 233 ; Frecuencia de la nota
+    MOV CX, 349 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA#3 131 
+    ; Instrucción: TOCAR SOL4 131 
     MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_33
@@ -476,11 +486,11 @@ __NS21_MIN_33:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_33:
     MOV __NS21_MS, AX
-    MOV CX, 233 ; Frecuencia de la nota
+    MOV CX, 392 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE5 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR LA#3 130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_34
     JMP __NS21_ERROR_VAL
@@ -490,11 +500,11 @@ __NS21_MIN_34:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_34:
     MOV __NS21_MS, AX
-    MOV CX, 587 ; Frecuencia de la nota
+    MOV CX, 233 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA4 391 
-    MOV AX, 391
+    ; Instrucción: TOCAR LA#3 131 
+    MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_35
     JMP __NS21_ERROR_VAL
@@ -504,10 +514,10 @@ __NS21_MIN_35:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_35:
     MOV __NS21_MS, AX
-    MOV CX, 440 ; Frecuencia de la nota
+    MOV CX, 233 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL#4 261 
+    ; Instrucción: TOCAR RE5 261 
     MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_36
@@ -518,11 +528,11 @@ __NS21_MIN_36:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_36:
     MOV __NS21_MS, AX
-    MOV CX, 415 ; Frecuencia de la nota
+    MOV CX, 587 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL4 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR LA4 391 
+    MOV AX, 391
     CMP AX, 1
     JGE __NS21_MIN_37
     JMP __NS21_ERROR_VAL
@@ -532,10 +542,10 @@ __NS21_MIN_37:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_37:
     MOV __NS21_MS, AX
-    MOV CX, 392 ; Frecuencia de la nota
+    MOV CX, 440 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA4 261 
+    ; Instrucción: TOCAR SOL#4 261 
     MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_38
@@ -546,11 +556,11 @@ __NS21_MIN_38:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_38:
     MOV __NS21_MS, AX
-    MOV CX, 349 ; Frecuencia de la nota
+    MOV CX, 415 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE4 130 
-    MOV AX, 130
+    ; Instrucción: TOCAR SOL4 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_39
     JMP __NS21_ERROR_VAL
@@ -560,11 +570,11 @@ __NS21_MIN_39:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_39:
     MOV __NS21_MS, AX
-    MOV CX, 294 ; Frecuencia de la nota
+    MOV CX, 392 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA4 130 
-    MOV AX, 130
+    ; Instrucción: TOCAR FA4 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_40
     JMP __NS21_ERROR_VAL
@@ -577,8 +587,8 @@ __NS21_MAX_40:
     MOV CX, 349 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL4 131 
-    MOV AX, 131
+    ; Instrucción: TOCAR RE4 130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_41
     JMP __NS21_ERROR_VAL
@@ -588,10 +598,10 @@ __NS21_MIN_41:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_41:
     MOV __NS21_MS, AX
-    MOV CX, 392 ; Frecuencia de la nota
+    MOV CX, 294 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE4 130 
+    ; Instrucción: TOCAR FA4 130 
     MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_42
@@ -602,10 +612,10 @@ __NS21_MIN_42:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_42:
     MOV __NS21_MS, AX
-    MOV CX, 294 ; Frecuencia de la nota
+    MOV CX, 349 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE4 131 
+    ; Instrucción: TOCAR SOL4 131 
     MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_43
@@ -616,11 +626,11 @@ __NS21_MIN_43:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_43:
     MOV __NS21_MS, AX
-    MOV CX, 294 ; Frecuencia de la nota
+    MOV CX, 392 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE5 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR RE4 130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_44
     JMP __NS21_ERROR_VAL
@@ -630,11 +640,11 @@ __NS21_MIN_44:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_44:
     MOV __NS21_MS, AX
-    MOV CX, 587 ; Frecuencia de la nota
+    MOV CX, 294 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA4 391 
-    MOV AX, 391
+    ; Instrucción: TOCAR RE4 131 
+    MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_45
     JMP __NS21_ERROR_VAL
@@ -644,10 +654,10 @@ __NS21_MIN_45:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_45:
     MOV __NS21_MS, AX
-    MOV CX, 440 ; Frecuencia de la nota
+    MOV CX, 294 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL#4 261 
+    ; Instrucción: TOCAR RE5 261 
     MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_46
@@ -658,11 +668,11 @@ __NS21_MIN_46:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_46:
     MOV __NS21_MS, AX
-    MOV CX, 415 ; Frecuencia de la nota
+    MOV CX, 587 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL4 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR LA4 391 
+    MOV AX, 391
     CMP AX, 1
     JGE __NS21_MIN_47
     JMP __NS21_ERROR_VAL
@@ -672,11 +682,11 @@ __NS21_MIN_47:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_47:
     MOV __NS21_MS, AX
-    MOV CX, 392 ; Frecuencia de la nota
+    MOV CX, 440 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA4 260 
-    MOV AX, 260
+    ; Instrucción: TOCAR SOL#4 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_48
     JMP __NS21_ERROR_VAL
@@ -686,11 +696,11 @@ __NS21_MIN_48:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_48:
     MOV __NS21_MS, AX
-    MOV CX, 349 ; Frecuencia de la nota
+    MOV CX, 415 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE4 131 
-    MOV AX, 131
+    ; Instrucción: TOCAR SOL4 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_49
     JMP __NS21_ERROR_VAL
@@ -700,11 +710,11 @@ __NS21_MIN_49:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_49:
     MOV __NS21_MS, AX
-    MOV CX, 294 ; Frecuencia de la nota
+    MOV CX, 392 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA4 130 
-    MOV AX, 130
+    ; Instrucción: TOCAR FA4 260 
+    MOV AX, 260
     CMP AX, 1
     JGE __NS21_MIN_50
     JMP __NS21_ERROR_VAL
@@ -717,7 +727,7 @@ __NS21_MAX_50:
     MOV CX, 349 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL4 131 
+    ; Instrucción: TOCAR RE4 131 
     MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_51
@@ -728,10 +738,10 @@ __NS21_MIN_51:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_51:
     MOV __NS21_MS, AX
-    MOV CX, 392 ; Frecuencia de la nota
+    MOV CX, 294 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR DO4 130 
+    ; Instrucción: TOCAR FA4 130 
     MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_52
@@ -742,10 +752,10 @@ __NS21_MIN_52:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_52:
     MOV __NS21_MS, AX
-    MOV CX, 262 ; Frecuencia de la nota
+    MOV CX, 349 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR DO4 131 
+    ; Instrucción: TOCAR SOL4 131 
     MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_53
@@ -756,11 +766,11 @@ __NS21_MIN_53:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_53:
     MOV __NS21_MS, AX
-    MOV CX, 262 ; Frecuencia de la nota
+    MOV CX, 392 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE5 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR DO4 130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_54
     JMP __NS21_ERROR_VAL
@@ -770,11 +780,11 @@ __NS21_MIN_54:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_54:
     MOV __NS21_MS, AX
-    MOV CX, 587 ; Frecuencia de la nota
+    MOV CX, 262 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA4 391 
-    MOV AX, 391
+    ; Instrucción: TOCAR DO4 131 
+    MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_55
     JMP __NS21_ERROR_VAL
@@ -784,10 +794,10 @@ __NS21_MIN_55:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_55:
     MOV __NS21_MS, AX
-    MOV CX, 440 ; Frecuencia de la nota
+    MOV CX, 262 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL#4 261 
+    ; Instrucción: TOCAR RE5 261 
     MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_56
@@ -798,11 +808,11 @@ __NS21_MIN_56:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_56:
     MOV __NS21_MS, AX
-    MOV CX, 415 ; Frecuencia de la nota
+    MOV CX, 587 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL4 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR LA4 391 
+    MOV AX, 391
     CMP AX, 1
     JGE __NS21_MIN_57
     JMP __NS21_ERROR_VAL
@@ -812,11 +822,11 @@ __NS21_MIN_57:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_57:
     MOV __NS21_MS, AX
-    MOV CX, 392 ; Frecuencia de la nota
+    MOV CX, 440 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA4 260 
-    MOV AX, 260
+    ; Instrucción: TOCAR SOL#4 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_58
     JMP __NS21_ERROR_VAL
@@ -826,11 +836,11 @@ __NS21_MIN_58:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_58:
     MOV __NS21_MS, AX
-    MOV CX, 349 ; Frecuencia de la nota
+    MOV CX, 415 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE4 131 
-    MOV AX, 131
+    ; Instrucción: TOCAR SOL4 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_59
     JMP __NS21_ERROR_VAL
@@ -840,11 +850,11 @@ __NS21_MIN_59:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_59:
     MOV __NS21_MS, AX
-    MOV CX, 294 ; Frecuencia de la nota
+    MOV CX, 392 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA4 130 
-    MOV AX, 130
+    ; Instrucción: TOCAR FA4 260 
+    MOV AX, 260
     CMP AX, 1
     JGE __NS21_MIN_60
     JMP __NS21_ERROR_VAL
@@ -857,7 +867,7 @@ __NS21_MAX_60:
     MOV CX, 349 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL4 131 
+    ; Instrucción: TOCAR RE4 131 
     MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_61
@@ -868,10 +878,10 @@ __NS21_MIN_61:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_61:
     MOV __NS21_MS, AX
-    MOV CX, 392 ; Frecuencia de la nota
+    MOV CX, 294 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SI3 130 
+    ; Instrucción: TOCAR FA4 130 
     MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_62
@@ -882,10 +892,10 @@ __NS21_MIN_62:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_62:
     MOV __NS21_MS, AX
-    MOV CX, 247 ; Frecuencia de la nota
+    MOV CX, 349 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SI3 131 
+    ; Instrucción: TOCAR SOL4 131 
     MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_63
@@ -896,11 +906,11 @@ __NS21_MIN_63:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_63:
     MOV __NS21_MS, AX
-    MOV CX, 247 ; Frecuencia de la nota
+    MOV CX, 392 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE5 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR SI3 130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_64
     JMP __NS21_ERROR_VAL
@@ -910,11 +920,11 @@ __NS21_MIN_64:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_64:
     MOV __NS21_MS, AX
-    MOV CX, 587 ; Frecuencia de la nota
+    MOV CX, 247 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA4 391 
-    MOV AX, 391
+    ; Instrucción: TOCAR SI3 131 
+    MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_65
     JMP __NS21_ERROR_VAL
@@ -924,10 +934,10 @@ __NS21_MIN_65:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_65:
     MOV __NS21_MS, AX
-    MOV CX, 440 ; Frecuencia de la nota
+    MOV CX, 247 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL#4 261 
+    ; Instrucción: TOCAR RE5 261 
     MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_66
@@ -938,11 +948,11 @@ __NS21_MIN_66:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_66:
     MOV __NS21_MS, AX
-    MOV CX, 415 ; Frecuencia de la nota
+    MOV CX, 587 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL4 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR LA4 391 
+    MOV AX, 391
     CMP AX, 1
     JGE __NS21_MIN_67
     JMP __NS21_ERROR_VAL
@@ -952,11 +962,11 @@ __NS21_MIN_67:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_67:
     MOV __NS21_MS, AX
-    MOV CX, 392 ; Frecuencia de la nota
+    MOV CX, 440 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA4 260 
-    MOV AX, 260
+    ; Instrucción: TOCAR SOL#4 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_68
     JMP __NS21_ERROR_VAL
@@ -966,11 +976,11 @@ __NS21_MIN_68:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_68:
     MOV __NS21_MS, AX
-    MOV CX, 349 ; Frecuencia de la nota
+    MOV CX, 415 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE4 131 
-    MOV AX, 131
+    ; Instrucción: TOCAR SOL4 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_69
     JMP __NS21_ERROR_VAL
@@ -980,11 +990,11 @@ __NS21_MIN_69:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_69:
     MOV __NS21_MS, AX
-    MOV CX, 294 ; Frecuencia de la nota
+    MOV CX, 392 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA4 130 
-    MOV AX, 130
+    ; Instrucción: TOCAR FA4 260 
+    MOV AX, 260
     CMP AX, 1
     JGE __NS21_MIN_70
     JMP __NS21_ERROR_VAL
@@ -997,7 +1007,7 @@ __NS21_MAX_70:
     MOV CX, 349 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL4 131 
+    ; Instrucción: TOCAR RE4 131 
     MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_71
@@ -1008,10 +1018,10 @@ __NS21_MIN_71:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_71:
     MOV __NS21_MS, AX
-    MOV CX, 392 ; Frecuencia de la nota
+    MOV CX, 294 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA#3 130 
+    ; Instrucción: TOCAR FA4 130 
     MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_72
@@ -1022,10 +1032,10 @@ __NS21_MIN_72:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_72:
     MOV __NS21_MS, AX
-    MOV CX, 233 ; Frecuencia de la nota
+    MOV CX, 349 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA#3 131 
+    ; Instrucción: TOCAR SOL4 131 
     MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_73
@@ -1036,11 +1046,11 @@ __NS21_MIN_73:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_73:
     MOV __NS21_MS, AX
-    MOV CX, 233 ; Frecuencia de la nota
+    MOV CX, 392 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE5 260 
-    MOV AX, 260
+    ; Instrucción: TOCAR LA#3 130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_74
     JMP __NS21_ERROR_VAL
@@ -1050,11 +1060,11 @@ __NS21_MIN_74:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_74:
     MOV __NS21_MS, AX
-    MOV CX, 587 ; Frecuencia de la nota
+    MOV CX, 233 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA4 392 
-    MOV AX, 392
+    ; Instrucción: TOCAR LA#3 131 
+    MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_75
     JMP __NS21_ERROR_VAL
@@ -1064,11 +1074,11 @@ __NS21_MIN_75:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_75:
     MOV __NS21_MS, AX
-    MOV CX, 440 ; Frecuencia de la nota
+    MOV CX, 233 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL#4 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR RE5 260 
+    MOV AX, 260
     CMP AX, 1
     JGE __NS21_MIN_76
     JMP __NS21_ERROR_VAL
@@ -1078,11 +1088,11 @@ __NS21_MIN_76:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_76:
     MOV __NS21_MS, AX
-    MOV CX, 415 ; Frecuencia de la nota
+    MOV CX, 587 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL4 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR LA4 392 
+    MOV AX, 392
     CMP AX, 1
     JGE __NS21_MIN_77
     JMP __NS21_ERROR_VAL
@@ -1092,11 +1102,11 @@ __NS21_MIN_77:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_77:
     MOV __NS21_MS, AX
-    MOV CX, 392 ; Frecuencia de la nota
+    MOV CX, 440 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA4 260 
-    MOV AX, 260
+    ; Instrucción: TOCAR SOL#4 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_78
     JMP __NS21_ERROR_VAL
@@ -1106,11 +1116,11 @@ __NS21_MIN_78:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_78:
     MOV __NS21_MS, AX
-    MOV CX, 349 ; Frecuencia de la nota
+    MOV CX, 415 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE4 131 
-    MOV AX, 131
+    ; Instrucción: TOCAR SOL4 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_79
     JMP __NS21_ERROR_VAL
@@ -1120,11 +1130,11 @@ __NS21_MIN_79:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_79:
     MOV __NS21_MS, AX
-    MOV CX, 294 ; Frecuencia de la nota
+    MOV CX, 392 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA4 130 
-    MOV AX, 130
+    ; Instrucción: TOCAR FA4 260 
+    MOV AX, 260
     CMP AX, 1
     JGE __NS21_MIN_80
     JMP __NS21_ERROR_VAL
@@ -1137,7 +1147,7 @@ __NS21_MAX_80:
     MOV CX, 349 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL4 131 
+    ; Instrucción: TOCAR RE4 131 
     MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_81
@@ -1148,10 +1158,10 @@ __NS21_MIN_81:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_81:
     MOV __NS21_MS, AX
-    MOV CX, 392 ; Frecuencia de la nota
+    MOV CX, 294 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE5 130 
+    ; Instrucción: TOCAR FA4 130 
     MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_82
@@ -1162,10 +1172,10 @@ __NS21_MIN_82:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_82:
     MOV __NS21_MS, AX
-    MOV CX, 587 ; Frecuencia de la nota
+    MOV CX, 349 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE5 131 
+    ; Instrucción: TOCAR SOL4 131 
     MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_83
@@ -1176,11 +1186,11 @@ __NS21_MIN_83:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_83:
     MOV __NS21_MS, AX
-    MOV CX, 587 ; Frecuencia de la nota
+    MOV CX, 392 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE6 260 
-    MOV AX, 260
+    ; Instrucción: TOCAR RE5 130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_84
     JMP __NS21_ERROR_VAL
@@ -1190,11 +1200,11 @@ __NS21_MIN_84:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_84:
     MOV __NS21_MS, AX
-    MOV CX, 1175 ; Frecuencia de la nota
+    MOV CX, 587 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA5 392 
-    MOV AX, 392
+    ; Instrucción: TOCAR RE5 131 
+    MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_85
     JMP __NS21_ERROR_VAL
@@ -1204,11 +1214,11 @@ __NS21_MIN_85:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_85:
     MOV __NS21_MS, AX
-    MOV CX, 880 ; Frecuencia de la nota
+    MOV CX, 587 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL#5 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR RE6 260 
+    MOV AX, 260
     CMP AX, 1
     JGE __NS21_MIN_86
     JMP __NS21_ERROR_VAL
@@ -1218,11 +1228,11 @@ __NS21_MIN_86:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_86:
     MOV __NS21_MS, AX
-    MOV CX, 831 ; Frecuencia de la nota
+    MOV CX, 1175 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL5 260 
-    MOV AX, 260
+    ; Instrucción: TOCAR LA5 392 
+    MOV AX, 392
     CMP AX, 1
     JGE __NS21_MIN_87
     JMP __NS21_ERROR_VAL
@@ -1232,10 +1242,10 @@ __NS21_MIN_87:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_87:
     MOV __NS21_MS, AX
-    MOV CX, 784 ; Frecuencia de la nota
+    MOV CX, 880 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA5 261 
+    ; Instrucción: TOCAR SOL#5 261 
     MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_88
@@ -1246,11 +1256,11 @@ __NS21_MIN_88:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_88:
     MOV __NS21_MS, AX
-    MOV CX, 698 ; Frecuencia de la nota
+    MOV CX, 831 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE5 131 
-    MOV AX, 131
+    ; Instrucción: TOCAR SOL5 260 
+    MOV AX, 260
     CMP AX, 1
     JGE __NS21_MIN_89
     JMP __NS21_ERROR_VAL
@@ -1260,11 +1270,11 @@ __NS21_MIN_89:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_89:
     MOV __NS21_MS, AX
-    MOV CX, 587 ; Frecuencia de la nota
+    MOV CX, 784 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA5 130 
-    MOV AX, 130
+    ; Instrucción: TOCAR FA5 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_90
     JMP __NS21_ERROR_VAL
@@ -1277,7 +1287,7 @@ __NS21_MAX_90:
     MOV CX, 698 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL5 131 
+    ; Instrucción: TOCAR RE5 131 
     MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_91
@@ -1288,10 +1298,10 @@ __NS21_MIN_91:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_91:
     MOV __NS21_MS, AX
-    MOV CX, 784 ; Frecuencia de la nota
+    MOV CX, 587 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR DO5 130 
+    ; Instrucción: TOCAR FA5 130 
     MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_92
@@ -1302,10 +1312,10 @@ __NS21_MIN_92:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_92:
     MOV __NS21_MS, AX
-    MOV CX, 523 ; Frecuencia de la nota
+    MOV CX, 698 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR DO5 131 
+    ; Instrucción: TOCAR SOL5 131 
     MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_93
@@ -1316,11 +1326,11 @@ __NS21_MIN_93:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_93:
     MOV __NS21_MS, AX
-    MOV CX, 523 ; Frecuencia de la nota
+    MOV CX, 784 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE6 260 
-    MOV AX, 260
+    ; Instrucción: TOCAR DO5 130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_94
     JMP __NS21_ERROR_VAL
@@ -1330,11 +1340,11 @@ __NS21_MIN_94:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_94:
     MOV __NS21_MS, AX
-    MOV CX, 1175 ; Frecuencia de la nota
+    MOV CX, 523 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA5 392 
-    MOV AX, 392
+    ; Instrucción: TOCAR DO5 131 
+    MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_95
     JMP __NS21_ERROR_VAL
@@ -1344,11 +1354,11 @@ __NS21_MIN_95:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_95:
     MOV __NS21_MS, AX
-    MOV CX, 880 ; Frecuencia de la nota
+    MOV CX, 523 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL#5 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR RE6 260 
+    MOV AX, 260
     CMP AX, 1
     JGE __NS21_MIN_96
     JMP __NS21_ERROR_VAL
@@ -1358,11 +1368,11 @@ __NS21_MIN_96:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_96:
     MOV __NS21_MS, AX
-    MOV CX, 831 ; Frecuencia de la nota
+    MOV CX, 1175 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL5 260 
-    MOV AX, 260
+    ; Instrucción: TOCAR LA5 392 
+    MOV AX, 392
     CMP AX, 1
     JGE __NS21_MIN_97
     JMP __NS21_ERROR_VAL
@@ -1372,10 +1382,10 @@ __NS21_MIN_97:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_97:
     MOV __NS21_MS, AX
-    MOV CX, 784 ; Frecuencia de la nota
+    MOV CX, 880 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA5 261 
+    ; Instrucción: TOCAR SOL#5 261 
     MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_98
@@ -1386,11 +1396,11 @@ __NS21_MIN_98:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_98:
     MOV __NS21_MS, AX
-    MOV CX, 698 ; Frecuencia de la nota
+    MOV CX, 831 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE5 131 
-    MOV AX, 131
+    ; Instrucción: TOCAR SOL5 260 
+    MOV AX, 260
     CMP AX, 1
     JGE __NS21_MIN_99
     JMP __NS21_ERROR_VAL
@@ -1400,11 +1410,11 @@ __NS21_MIN_99:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_99:
     MOV __NS21_MS, AX
-    MOV CX, 587 ; Frecuencia de la nota
+    MOV CX, 784 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA5 130 
-    MOV AX, 130
+    ; Instrucción: TOCAR FA5 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_100
     JMP __NS21_ERROR_VAL
@@ -1417,7 +1427,7 @@ __NS21_MAX_100:
     MOV CX, 698 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL5 131 
+    ; Instrucción: TOCAR RE5 131 
     MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_101
@@ -1428,10 +1438,10 @@ __NS21_MIN_101:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_101:
     MOV __NS21_MS, AX
-    MOV CX, 784 ; Frecuencia de la nota
+    MOV CX, 587 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SI4 130 
+    ; Instrucción: TOCAR FA5 130 
     MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_102
@@ -1442,11 +1452,11 @@ __NS21_MIN_102:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_102:
     MOV __NS21_MS, AX
-    MOV CX, 494 ; Frecuencia de la nota
+    MOV CX, 698 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SI4 130 
-    MOV AX, 130
+    ; Instrucción: TOCAR SOL5 131 
+    MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_103
     JMP __NS21_ERROR_VAL
@@ -1456,11 +1466,11 @@ __NS21_MIN_103:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_103:
     MOV __NS21_MS, AX
-    MOV CX, 494 ; Frecuencia de la nota
+    MOV CX, 784 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE6 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR SI4 130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_104
     JMP __NS21_ERROR_VAL
@@ -1470,11 +1480,11 @@ __NS21_MIN_104:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_104:
     MOV __NS21_MS, AX
-    MOV CX, 1175 ; Frecuencia de la nota
+    MOV CX, 494 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA5 392 
-    MOV AX, 392
+    ; Instrucción: TOCAR SI4 130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_105
     JMP __NS21_ERROR_VAL
@@ -1484,10 +1494,10 @@ __NS21_MIN_105:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_105:
     MOV __NS21_MS, AX
-    MOV CX, 880 ; Frecuencia de la nota
+    MOV CX, 494 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL#5 261 
+    ; Instrucción: TOCAR RE6 261 
     MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_106
@@ -1498,11 +1508,11 @@ __NS21_MIN_106:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_106:
     MOV __NS21_MS, AX
-    MOV CX, 831 ; Frecuencia de la nota
+    MOV CX, 1175 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL5 260 
-    MOV AX, 260
+    ; Instrucción: TOCAR LA5 392 
+    MOV AX, 392
     CMP AX, 1
     JGE __NS21_MIN_107
     JMP __NS21_ERROR_VAL
@@ -1512,10 +1522,10 @@ __NS21_MIN_107:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_107:
     MOV __NS21_MS, AX
-    MOV CX, 784 ; Frecuencia de la nota
+    MOV CX, 880 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA5 261 
+    ; Instrucción: TOCAR SOL#5 261 
     MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_108
@@ -1526,11 +1536,11 @@ __NS21_MIN_108:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_108:
     MOV __NS21_MS, AX
-    MOV CX, 698 ; Frecuencia de la nota
+    MOV CX, 831 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE5 131 
-    MOV AX, 131
+    ; Instrucción: TOCAR SOL5 260 
+    MOV AX, 260
     CMP AX, 1
     JGE __NS21_MIN_109
     JMP __NS21_ERROR_VAL
@@ -1540,11 +1550,11 @@ __NS21_MIN_109:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_109:
     MOV __NS21_MS, AX
-    MOV CX, 587 ; Frecuencia de la nota
+    MOV CX, 784 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA5 130 
-    MOV AX, 130
+    ; Instrucción: TOCAR FA5 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_110
     JMP __NS21_ERROR_VAL
@@ -1557,7 +1567,7 @@ __NS21_MAX_110:
     MOV CX, 698 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL5 131 
+    ; Instrucción: TOCAR RE5 131 
     MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_111
@@ -1568,10 +1578,10 @@ __NS21_MIN_111:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_111:
     MOV __NS21_MS, AX
-    MOV CX, 784 ; Frecuencia de la nota
+    MOV CX, 587 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA#4 130 
+    ; Instrucción: TOCAR FA5 130 
     MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_112
@@ -1582,11 +1592,11 @@ __NS21_MIN_112:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_112:
     MOV __NS21_MS, AX
-    MOV CX, 466 ; Frecuencia de la nota
+    MOV CX, 698 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA#4 130 
-    MOV AX, 130
+    ; Instrucción: TOCAR SOL5 131 
+    MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_113
     JMP __NS21_ERROR_VAL
@@ -1596,11 +1606,11 @@ __NS21_MIN_113:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_113:
     MOV __NS21_MS, AX
-    MOV CX, 466 ; Frecuencia de la nota
+    MOV CX, 784 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE6 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR LA#4 130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_114
     JMP __NS21_ERROR_VAL
@@ -1610,11 +1620,11 @@ __NS21_MIN_114:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_114:
     MOV __NS21_MS, AX
-    MOV CX, 1175 ; Frecuencia de la nota
+    MOV CX, 466 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA5 392 
-    MOV AX, 392
+    ; Instrucción: TOCAR LA#4 130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_115
     JMP __NS21_ERROR_VAL
@@ -1624,11 +1634,11 @@ __NS21_MIN_115:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_115:
     MOV __NS21_MS, AX
-    MOV CX, 880 ; Frecuencia de la nota
+    MOV CX, 466 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL#5 260 
-    MOV AX, 260
+    ; Instrucción: TOCAR RE6 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_116
     JMP __NS21_ERROR_VAL
@@ -1638,11 +1648,11 @@ __NS21_MIN_116:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_116:
     MOV __NS21_MS, AX
-    MOV CX, 831 ; Frecuencia de la nota
+    MOV CX, 1175 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL5 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR LA5 392 
+    MOV AX, 392
     CMP AX, 1
     JGE __NS21_MIN_117
     JMP __NS21_ERROR_VAL
@@ -1652,11 +1662,11 @@ __NS21_MIN_117:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_117:
     MOV __NS21_MS, AX
-    MOV CX, 784 ; Frecuencia de la nota
+    MOV CX, 880 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA5 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR SOL#5 260 
+    MOV AX, 260
     CMP AX, 1
     JGE __NS21_MIN_118
     JMP __NS21_ERROR_VAL
@@ -1666,11 +1676,11 @@ __NS21_MIN_118:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_118:
     MOV __NS21_MS, AX
-    MOV CX, 698 ; Frecuencia de la nota
+    MOV CX, 831 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE5 131 
-    MOV AX, 131
+    ; Instrucción: TOCAR SOL5 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_119
     JMP __NS21_ERROR_VAL
@@ -1680,11 +1690,11 @@ __NS21_MIN_119:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_119:
     MOV __NS21_MS, AX
-    MOV CX, 587 ; Frecuencia de la nota
+    MOV CX, 784 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA5 130 
-    MOV AX, 130
+    ; Instrucción: TOCAR FA5 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_120
     JMP __NS21_ERROR_VAL
@@ -1697,7 +1707,7 @@ __NS21_MAX_120:
     MOV CX, 698 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL5 131 
+    ; Instrucción: TOCAR RE5 131 
     MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_121
@@ -1708,10 +1718,10 @@ __NS21_MIN_121:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_121:
     MOV __NS21_MS, AX
-    MOV CX, 784 ; Frecuencia de la nota
+    MOV CX, 587 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE5 130 
+    ; Instrucción: TOCAR FA5 130 
     MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_122
@@ -1722,11 +1732,11 @@ __NS21_MIN_122:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_122:
     MOV __NS21_MS, AX
-    MOV CX, 587 ; Frecuencia de la nota
+    MOV CX, 698 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE5 130 
-    MOV AX, 130
+    ; Instrucción: TOCAR SOL5 131 
+    MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_123
     JMP __NS21_ERROR_VAL
@@ -1736,11 +1746,11 @@ __NS21_MIN_123:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_123:
     MOV __NS21_MS, AX
-    MOV CX, 587 ; Frecuencia de la nota
+    MOV CX, 784 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE6 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR RE5 130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_124
     JMP __NS21_ERROR_VAL
@@ -1750,11 +1760,11 @@ __NS21_MIN_124:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_124:
     MOV __NS21_MS, AX
-    MOV CX, 1175 ; Frecuencia de la nota
+    MOV CX, 587 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA5 392 
-    MOV AX, 392
+    ; Instrucción: TOCAR RE5 130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_125
     JMP __NS21_ERROR_VAL
@@ -1764,11 +1774,11 @@ __NS21_MIN_125:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_125:
     MOV __NS21_MS, AX
-    MOV CX, 880 ; Frecuencia de la nota
+    MOV CX, 587 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL#5 260 
-    MOV AX, 260
+    ; Instrucción: TOCAR RE6 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_126
     JMP __NS21_ERROR_VAL
@@ -1778,11 +1788,11 @@ __NS21_MIN_126:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_126:
     MOV __NS21_MS, AX
-    MOV CX, 831 ; Frecuencia de la nota
+    MOV CX, 1175 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL5 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR LA5 392 
+    MOV AX, 392
     CMP AX, 1
     JGE __NS21_MIN_127
     JMP __NS21_ERROR_VAL
@@ -1792,11 +1802,11 @@ __NS21_MIN_127:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_127:
     MOV __NS21_MS, AX
-    MOV CX, 784 ; Frecuencia de la nota
+    MOV CX, 880 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA5 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR SOL#5 260 
+    MOV AX, 260
     CMP AX, 1
     JGE __NS21_MIN_128
     JMP __NS21_ERROR_VAL
@@ -1806,11 +1816,11 @@ __NS21_MIN_128:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_128:
     MOV __NS21_MS, AX
-    MOV CX, 698 ; Frecuencia de la nota
+    MOV CX, 831 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE5 131 
-    MOV AX, 131
+    ; Instrucción: TOCAR SOL5 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_129
     JMP __NS21_ERROR_VAL
@@ -1820,11 +1830,11 @@ __NS21_MIN_129:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_129:
     MOV __NS21_MS, AX
-    MOV CX, 587 ; Frecuencia de la nota
+    MOV CX, 784 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA5 130 
-    MOV AX, 130
+    ; Instrucción: TOCAR FA5 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_130
     JMP __NS21_ERROR_VAL
@@ -1837,8 +1847,8 @@ __NS21_MAX_130:
     MOV CX, 698 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL5 130 
-    MOV AX, 130
+    ; Instrucción: TOCAR RE5 131 
+    MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_131
     JMP __NS21_ERROR_VAL
@@ -1848,11 +1858,11 @@ __NS21_MIN_131:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_131:
     MOV __NS21_MS, AX
-    MOV CX, 784 ; Frecuencia de la nota
+    MOV CX, 587 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR DO5 131 
-    MOV AX, 131
+    ; Instrucción: TOCAR FA5 130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_132
     JMP __NS21_ERROR_VAL
@@ -1862,10 +1872,10 @@ __NS21_MIN_132:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_132:
     MOV __NS21_MS, AX
-    MOV CX, 523 ; Frecuencia de la nota
+    MOV CX, 698 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR DO5 130 
+    ; Instrucción: TOCAR SOL5 130 
     MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_133
@@ -1876,11 +1886,11 @@ __NS21_MIN_133:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_133:
     MOV __NS21_MS, AX
-    MOV CX, 523 ; Frecuencia de la nota
+    MOV CX, 784 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE6 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR DO5 131 
+    MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_134
     JMP __NS21_ERROR_VAL
@@ -1890,11 +1900,11 @@ __NS21_MIN_134:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_134:
     MOV __NS21_MS, AX
-    MOV CX, 1175 ; Frecuencia de la nota
+    MOV CX, 523 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA5 392 
-    MOV AX, 392
+    ; Instrucción: TOCAR DO5 130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_135
     JMP __NS21_ERROR_VAL
@@ -1904,11 +1914,11 @@ __NS21_MIN_135:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_135:
     MOV __NS21_MS, AX
-    MOV CX, 880 ; Frecuencia de la nota
+    MOV CX, 523 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL#5 260 
-    MOV AX, 260
+    ; Instrucción: TOCAR RE6 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_136
     JMP __NS21_ERROR_VAL
@@ -1918,11 +1928,11 @@ __NS21_MIN_136:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_136:
     MOV __NS21_MS, AX
-    MOV CX, 831 ; Frecuencia de la nota
+    MOV CX, 1175 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL5 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR LA5 392 
+    MOV AX, 392
     CMP AX, 1
     JGE __NS21_MIN_137
     JMP __NS21_ERROR_VAL
@@ -1932,11 +1942,11 @@ __NS21_MIN_137:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_137:
     MOV __NS21_MS, AX
-    MOV CX, 784 ; Frecuencia de la nota
+    MOV CX, 880 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA5 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR SOL#5 260 
+    MOV AX, 260
     CMP AX, 1
     JGE __NS21_MIN_138
     JMP __NS21_ERROR_VAL
@@ -1946,11 +1956,11 @@ __NS21_MIN_138:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_138:
     MOV __NS21_MS, AX
-    MOV CX, 698 ; Frecuencia de la nota
+    MOV CX, 831 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE5 131 
-    MOV AX, 131
+    ; Instrucción: TOCAR SOL5 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_139
     JMP __NS21_ERROR_VAL
@@ -1960,11 +1970,11 @@ __NS21_MIN_139:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_139:
     MOV __NS21_MS, AX
-    MOV CX, 587 ; Frecuencia de la nota
+    MOV CX, 784 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA5 130 
-    MOV AX, 130
+    ; Instrucción: TOCAR FA5 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_140
     JMP __NS21_ERROR_VAL
@@ -1977,8 +1987,8 @@ __NS21_MAX_140:
     MOV CX, 698 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL5 130 
-    MOV AX, 130
+    ; Instrucción: TOCAR RE5 131 
+    MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_141
     JMP __NS21_ERROR_VAL
@@ -1988,11 +1998,11 @@ __NS21_MIN_141:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_141:
     MOV __NS21_MS, AX
-    MOV CX, 784 ; Frecuencia de la nota
+    MOV CX, 587 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SI4 131 
-    MOV AX, 131
+    ; Instrucción: TOCAR FA5 130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_142
     JMP __NS21_ERROR_VAL
@@ -2002,10 +2012,10 @@ __NS21_MIN_142:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_142:
     MOV __NS21_MS, AX
-    MOV CX, 494 ; Frecuencia de la nota
+    MOV CX, 698 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SI4 130 
+    ; Instrucción: TOCAR SOL5 130 
     MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_143
@@ -2016,11 +2026,11 @@ __NS21_MIN_143:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_143:
     MOV __NS21_MS, AX
-    MOV CX, 494 ; Frecuencia de la nota
+    MOV CX, 784 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE6 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR SI4 131 
+    MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_144
     JMP __NS21_ERROR_VAL
@@ -2030,11 +2040,11 @@ __NS21_MIN_144:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_144:
     MOV __NS21_MS, AX
-    MOV CX, 1175 ; Frecuencia de la nota
+    MOV CX, 494 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA5 391 
-    MOV AX, 391
+    ; Instrucción: TOCAR SI4 130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_145
     JMP __NS21_ERROR_VAL
@@ -2044,10 +2054,10 @@ __NS21_MIN_145:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_145:
     MOV __NS21_MS, AX
-    MOV CX, 880 ; Frecuencia de la nota
+    MOV CX, 494 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL#5 261 
+    ; Instrucción: TOCAR RE6 261 
     MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_146
@@ -2058,11 +2068,11 @@ __NS21_MIN_146:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_146:
     MOV __NS21_MS, AX
-    MOV CX, 831 ; Frecuencia de la nota
+    MOV CX, 1175 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL5 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR LA5 391 
+    MOV AX, 391
     CMP AX, 1
     JGE __NS21_MIN_147
     JMP __NS21_ERROR_VAL
@@ -2072,10 +2082,10 @@ __NS21_MIN_147:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_147:
     MOV __NS21_MS, AX
-    MOV CX, 784 ; Frecuencia de la nota
+    MOV CX, 880 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA5 261 
+    ; Instrucción: TOCAR SOL#5 261 
     MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_148
@@ -2086,11 +2096,11 @@ __NS21_MIN_148:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_148:
     MOV __NS21_MS, AX
-    MOV CX, 698 ; Frecuencia de la nota
+    MOV CX, 831 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE5 131 
-    MOV AX, 131
+    ; Instrucción: TOCAR SOL5 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_149
     JMP __NS21_ERROR_VAL
@@ -2100,11 +2110,11 @@ __NS21_MIN_149:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_149:
     MOV __NS21_MS, AX
-    MOV CX, 587 ; Frecuencia de la nota
+    MOV CX, 784 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA5 130 
-    MOV AX, 130
+    ; Instrucción: TOCAR FA5 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_150
     JMP __NS21_ERROR_VAL
@@ -2117,8 +2127,8 @@ __NS21_MAX_150:
     MOV CX, 698 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL5 130 
-    MOV AX, 130
+    ; Instrucción: TOCAR RE5 131 
+    MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_151
     JMP __NS21_ERROR_VAL
@@ -2128,11 +2138,11 @@ __NS21_MIN_151:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_151:
     MOV __NS21_MS, AX
-    MOV CX, 784 ; Frecuencia de la nota
+    MOV CX, 587 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA#4 131 
-    MOV AX, 131
+    ; Instrucción: TOCAR FA5 130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_152
     JMP __NS21_ERROR_VAL
@@ -2142,10 +2152,10 @@ __NS21_MIN_152:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_152:
     MOV __NS21_MS, AX
-    MOV CX, 466 ; Frecuencia de la nota
+    MOV CX, 698 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA#4 130 
+    ; Instrucción: TOCAR SOL5 130 
     MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_153
@@ -2156,11 +2166,11 @@ __NS21_MIN_153:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_153:
     MOV __NS21_MS, AX
-    MOV CX, 466 ; Frecuencia de la nota
+    MOV CX, 784 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE6 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR LA#4 131 
+    MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_154
     JMP __NS21_ERROR_VAL
@@ -2170,11 +2180,11 @@ __NS21_MIN_154:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_154:
     MOV __NS21_MS, AX
-    MOV CX, 1175 ; Frecuencia de la nota
+    MOV CX, 466 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA5 391 
-    MOV AX, 391
+    ; Instrucción: TOCAR LA#4 130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_155
     JMP __NS21_ERROR_VAL
@@ -2184,10 +2194,10 @@ __NS21_MIN_155:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_155:
     MOV __NS21_MS, AX
-    MOV CX, 880 ; Frecuencia de la nota
+    MOV CX, 466 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL#5 261 
+    ; Instrucción: TOCAR RE6 261 
     MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_156
@@ -2198,11 +2208,11 @@ __NS21_MIN_156:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_156:
     MOV __NS21_MS, AX
-    MOV CX, 831 ; Frecuencia de la nota
+    MOV CX, 1175 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL5 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR LA5 391 
+    MOV AX, 391
     CMP AX, 1
     JGE __NS21_MIN_157
     JMP __NS21_ERROR_VAL
@@ -2212,10 +2222,10 @@ __NS21_MIN_157:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_157:
     MOV __NS21_MS, AX
-    MOV CX, 784 ; Frecuencia de la nota
+    MOV CX, 880 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA5 261 
+    ; Instrucción: TOCAR SOL#5 261 
     MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_158
@@ -2226,11 +2236,11 @@ __NS21_MIN_158:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_158:
     MOV __NS21_MS, AX
-    MOV CX, 698 ; Frecuencia de la nota
+    MOV CX, 831 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE5 130 
-    MOV AX, 130
+    ; Instrucción: TOCAR SOL5 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_159
     JMP __NS21_ERROR_VAL
@@ -2240,11 +2250,11 @@ __NS21_MIN_159:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_159:
     MOV __NS21_MS, AX
-    MOV CX, 587 ; Frecuencia de la nota
+    MOV CX, 784 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA5 131 
-    MOV AX, 131
+    ; Instrucción: TOCAR FA5 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_160
     JMP __NS21_ERROR_VAL
@@ -2257,7 +2267,7 @@ __NS21_MAX_160:
     MOV CX, 698 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL5 130 
+    ; Instrucción: TOCAR RE5 130 
     MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_161
@@ -2268,7 +2278,7 @@ __NS21_MIN_161:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_161:
     MOV __NS21_MS, AX
-    MOV CX, 784 ; Frecuencia de la nota
+    MOV CX, 587 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
     ; Instrucción: TOCAR FA5 131 
@@ -2285,7 +2295,7 @@ __NS21_MAX_162:
     MOV CX, 698 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: SILENCIO  130 
+    ; Instrucción: TOCAR SOL5 130 
     MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_163
@@ -2296,7 +2306,8 @@ __NS21_MIN_163:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_163:
     MOV __NS21_MS, AX
-    CALL RUTINA_SILENCIO
+    MOV CX, 784 ; Frecuencia de la nota
+    CALL RUTINA_SONIDO
 
     ; Instrucción: TOCAR FA5 131 
     MOV AX, 131
@@ -2312,8 +2323,8 @@ __NS21_MAX_164:
     MOV CX, 698 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA5 261 
-    MOV AX, 261
+    ; Instrucción: SILENCIO  130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_165
     JMP __NS21_ERROR_VAL
@@ -2323,11 +2334,10 @@ __NS21_MIN_165:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_165:
     MOV __NS21_MS, AX
-    MOV CX, 698 ; Frecuencia de la nota
-    CALL RUTINA_SONIDO
+    CALL RUTINA_SILENCIO
 
-    ; Instrucción: TOCAR FA5 260 
-    MOV AX, 260
+    ; Instrucción: TOCAR FA5 131 
+    MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_166
     JMP __NS21_ERROR_VAL
@@ -2354,8 +2364,8 @@ __NS21_MAX_167:
     MOV CX, 698 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE5 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR FA5 260 
+    MOV AX, 260
     CMP AX, 1
     JGE __NS21_MIN_168
     JMP __NS21_ERROR_VAL
@@ -2365,11 +2375,11 @@ __NS21_MIN_168:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_168:
     MOV __NS21_MS, AX
-    MOV CX, 587 ; Frecuencia de la nota
+    MOV CX, 698 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE5 652 
-    MOV AX, 652
+    ; Instrucción: TOCAR FA5 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_169
     JMP __NS21_ERROR_VAL
@@ -2379,10 +2389,10 @@ __NS21_MIN_169:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_169:
     MOV __NS21_MS, AX
-    MOV CX, 587 ; Frecuencia de la nota
+    MOV CX, 698 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA5 261 
+    ; Instrucción: TOCAR RE5 261 
     MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_170
@@ -2393,11 +2403,11 @@ __NS21_MIN_170:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_170:
     MOV __NS21_MS, AX
-    MOV CX, 698 ; Frecuencia de la nota
+    MOV CX, 587 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA5 131 
-    MOV AX, 131
+    ; Instrucción: TOCAR RE5 652 
+    MOV AX, 652
     CMP AX, 1
     JGE __NS21_MIN_171
     JMP __NS21_ERROR_VAL
@@ -2407,11 +2417,11 @@ __NS21_MIN_171:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_171:
     MOV __NS21_MS, AX
-    MOV CX, 698 ; Frecuencia de la nota
+    MOV CX, 587 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA5 260 
-    MOV AX, 260
+    ; Instrucción: TOCAR FA5 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_172
     JMP __NS21_ERROR_VAL
@@ -2424,8 +2434,8 @@ __NS21_MAX_172:
     MOV CX, 698 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL5 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR FA5 131 
+    MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_173
     JMP __NS21_ERROR_VAL
@@ -2435,11 +2445,11 @@ __NS21_MIN_173:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_173:
     MOV __NS21_MS, AX
-    MOV CX, 784 ; Frecuencia de la nota
+    MOV CX, 698 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL#5 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR FA5 260 
+    MOV AX, 260
     CMP AX, 1
     JGE __NS21_MIN_174
     JMP __NS21_ERROR_VAL
@@ -2449,11 +2459,11 @@ __NS21_MIN_174:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_174:
     MOV __NS21_MS, AX
-    MOV CX, 831 ; Frecuencia de la nota
+    MOV CX, 698 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL5 131 
-    MOV AX, 131
+    ; Instrucción: TOCAR SOL5 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_175
     JMP __NS21_ERROR_VAL
@@ -2466,8 +2476,8 @@ __NS21_MAX_175:
     MOV CX, 784 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA5 130 
-    MOV AX, 130
+    ; Instrucción: TOCAR SOL#5 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_176
     JMP __NS21_ERROR_VAL
@@ -2477,10 +2487,10 @@ __NS21_MIN_176:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_176:
     MOV __NS21_MS, AX
-    MOV CX, 698 ; Frecuencia de la nota
+    MOV CX, 831 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE5 131 
+    ; Instrucción: TOCAR SOL5 131 
     MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_177
@@ -2491,7 +2501,7 @@ __NS21_MIN_177:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_177:
     MOV __NS21_MS, AX
-    MOV CX, 587 ; Frecuencia de la nota
+    MOV CX, 784 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
     ; Instrucción: TOCAR FA5 130 
@@ -2508,8 +2518,8 @@ __NS21_MAX_178:
     MOV CX, 698 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL5 391 
-    MOV AX, 391
+    ; Instrucción: TOCAR RE5 131 
+    MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_179
     JMP __NS21_ERROR_VAL
@@ -2519,11 +2529,11 @@ __NS21_MIN_179:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_179:
     MOV __NS21_MS, AX
-    MOV CX, 784 ; Frecuencia de la nota
+    MOV CX, 587 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA5 131 
-    MOV AX, 131
+    ; Instrucción: TOCAR FA5 130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_180
     JMP __NS21_ERROR_VAL
@@ -2536,8 +2546,8 @@ __NS21_MAX_180:
     MOV CX, 698 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: SILENCIO  130 
-    MOV AX, 130
+    ; Instrucción: TOCAR SOL5 391 
+    MOV AX, 391
     CMP AX, 1
     JGE __NS21_MIN_181
     JMP __NS21_ERROR_VAL
@@ -2547,7 +2557,8 @@ __NS21_MIN_181:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_181:
     MOV __NS21_MS, AX
-    CALL RUTINA_SILENCIO
+    MOV CX, 784 ; Frecuencia de la nota
+    CALL RUTINA_SONIDO
 
     ; Instrucción: TOCAR FA5 131 
     MOV AX, 131
@@ -2563,8 +2574,8 @@ __NS21_MAX_182:
     MOV CX, 698 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA5 260 
-    MOV AX, 260
+    ; Instrucción: SILENCIO  130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_183
     JMP __NS21_ERROR_VAL
@@ -2574,11 +2585,10 @@ __NS21_MIN_183:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_183:
     MOV __NS21_MS, AX
-    MOV CX, 698 ; Frecuencia de la nota
-    CALL RUTINA_SONIDO
+    CALL RUTINA_SILENCIO
 
-    ; Instrucción: TOCAR SOL5 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR FA5 131 
+    MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_184
     JMP __NS21_ERROR_VAL
@@ -2588,11 +2598,11 @@ __NS21_MIN_184:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_184:
     MOV __NS21_MS, AX
-    MOV CX, 784 ; Frecuencia de la nota
+    MOV CX, 698 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL#5 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR FA5 260 
+    MOV AX, 260
     CMP AX, 1
     JGE __NS21_MIN_185
     JMP __NS21_ERROR_VAL
@@ -2602,10 +2612,10 @@ __NS21_MIN_185:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_185:
     MOV __NS21_MS, AX
-    MOV CX, 831 ; Frecuencia de la nota
+    MOV CX, 698 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA5 261 
+    ; Instrucción: TOCAR SOL5 261 
     MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_186
@@ -2616,11 +2626,11 @@ __NS21_MIN_186:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_186:
     MOV __NS21_MS, AX
-    MOV CX, 880 ; Frecuencia de la nota
+    MOV CX, 784 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR DO6 131 
-    MOV AX, 131
+    ; Instrucción: TOCAR SOL#5 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_187
     JMP __NS21_ERROR_VAL
@@ -2630,11 +2640,11 @@ __NS21_MIN_187:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_187:
     MOV __NS21_MS, AX
-    MOV CX, 1047 ; Frecuencia de la nota
+    MOV CX, 831 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: SILENCIO  130 
-    MOV AX, 130
+    ; Instrucción: TOCAR LA5 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_188
     JMP __NS21_ERROR_VAL
@@ -2644,10 +2654,11 @@ __NS21_MIN_188:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_188:
     MOV __NS21_MS, AX
-    CALL RUTINA_SILENCIO
+    MOV CX, 880 ; Frecuencia de la nota
+    CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA5 391 
-    MOV AX, 391
+    ; Instrucción: TOCAR DO6 131 
+    MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_189
     JMP __NS21_ERROR_VAL
@@ -2657,11 +2668,11 @@ __NS21_MIN_189:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_189:
     MOV __NS21_MS, AX
-    MOV CX, 880 ; Frecuencia de la nota
+    MOV CX, 1047 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE6 261 
-    MOV AX, 261
+    ; Instrucción: SILENCIO  130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_190
     JMP __NS21_ERROR_VAL
@@ -2671,11 +2682,10 @@ __NS21_MIN_190:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_190:
     MOV __NS21_MS, AX
-    MOV CX, 1175 ; Frecuencia de la nota
-    CALL RUTINA_SONIDO
+    CALL RUTINA_SILENCIO
 
-    ; Instrucción: TOCAR RE6 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR LA5 391 
+    MOV AX, 391
     CMP AX, 1
     JGE __NS21_MIN_191
     JMP __NS21_ERROR_VAL
@@ -2685,11 +2695,11 @@ __NS21_MIN_191:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_191:
     MOV __NS21_MS, AX
-    MOV CX, 1175 ; Frecuencia de la nota
+    MOV CX, 880 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE6 130 
-    MOV AX, 130
+    ; Instrucción: TOCAR RE6 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_192
     JMP __NS21_ERROR_VAL
@@ -2702,8 +2712,8 @@ __NS21_MAX_192:
     MOV CX, 1175 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA5 131 
-    MOV AX, 131
+    ; Instrucción: TOCAR RE6 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_193
     JMP __NS21_ERROR_VAL
@@ -2713,7 +2723,7 @@ __NS21_MIN_193:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_193:
     MOV __NS21_MS, AX
-    MOV CX, 880 ; Frecuencia de la nota
+    MOV CX, 1175 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
     ; Instrucción: TOCAR RE6 130 
@@ -2730,8 +2740,8 @@ __NS21_MAX_194:
     MOV CX, 1175 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR DO6 1174 
-    MOV AX, 1174
+    ; Instrucción: TOCAR LA5 131 
+    MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_195
     JMP __NS21_ERROR_VAL
@@ -2741,11 +2751,11 @@ __NS21_MIN_195:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_195:
     MOV __NS21_MS, AX
-    MOV CX, 1047 ; Frecuencia de la nota
+    MOV CX, 880 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA5 131 
-    MOV AX, 131
+    ; Instrucción: TOCAR RE6 130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_196
     JMP __NS21_ERROR_VAL
@@ -2755,11 +2765,11 @@ __NS21_MIN_196:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_196:
     MOV __NS21_MS, AX
-    MOV CX, 880 ; Frecuencia de la nota
+    MOV CX, 1175 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: SILENCIO  130 
-    MOV AX, 130
+    ; Instrucción: TOCAR DO6 1174 
+    MOV AX, 1174
     CMP AX, 1
     JGE __NS21_MIN_197
     JMP __NS21_ERROR_VAL
@@ -2769,7 +2779,8 @@ __NS21_MIN_197:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_197:
     MOV __NS21_MS, AX
-    CALL RUTINA_SILENCIO
+    MOV CX, 1047 ; Frecuencia de la nota
+    CALL RUTINA_SONIDO
 
     ; Instrucción: TOCAR LA5 131 
     MOV AX, 131
@@ -2785,8 +2796,8 @@ __NS21_MAX_198:
     MOV CX, 880 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA5 260 
-    MOV AX, 260
+    ; Instrucción: SILENCIO  130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_199
     JMP __NS21_ERROR_VAL
@@ -2796,11 +2807,10 @@ __NS21_MIN_199:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_199:
     MOV __NS21_MS, AX
-    MOV CX, 880 ; Frecuencia de la nota
-    CALL RUTINA_SONIDO
+    CALL RUTINA_SILENCIO
 
-    ; Instrucción: TOCAR LA5 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR LA5 131 
+    MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_200
     JMP __NS21_ERROR_VAL
@@ -2813,8 +2823,8 @@ __NS21_MAX_200:
     MOV CX, 880 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA5 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR LA5 260 
+    MOV AX, 260
     CMP AX, 1
     JGE __NS21_MIN_201
     JMP __NS21_ERROR_VAL
@@ -2827,7 +2837,7 @@ __NS21_MAX_201:
     MOV CX, 880 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL5 261 
+    ; Instrucción: TOCAR LA5 261 
     MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_202
@@ -2838,11 +2848,11 @@ __NS21_MIN_202:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_202:
     MOV __NS21_MS, AX
-    MOV CX, 784 ; Frecuencia de la nota
+    MOV CX, 880 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL5 652 
-    MOV AX, 652
+    ; Instrucción: TOCAR LA5 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_203
     JMP __NS21_ERROR_VAL
@@ -2852,11 +2862,11 @@ __NS21_MIN_203:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_203:
     MOV __NS21_MS, AX
-    MOV CX, 784 ; Frecuencia de la nota
+    MOV CX, 880 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA5 131 
-    MOV AX, 131
+    ; Instrucción: TOCAR SOL5 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_204
     JMP __NS21_ERROR_VAL
@@ -2866,11 +2876,11 @@ __NS21_MIN_204:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_204:
     MOV __NS21_MS, AX
-    MOV CX, 880 ; Frecuencia de la nota
+    MOV CX, 784 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: SILENCIO  130 
-    MOV AX, 130
+    ; Instrucción: TOCAR SOL5 652 
+    MOV AX, 652
     CMP AX, 1
     JGE __NS21_MIN_205
     JMP __NS21_ERROR_VAL
@@ -2880,10 +2890,11 @@ __NS21_MIN_205:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_205:
     MOV __NS21_MS, AX
-    CALL RUTINA_SILENCIO
+    MOV CX, 784 ; Frecuencia de la nota
+    CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA5 130 
-    MOV AX, 130
+    ; Instrucción: TOCAR LA5 131 
+    MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_206
     JMP __NS21_ERROR_VAL
@@ -2896,8 +2907,8 @@ __NS21_MAX_206:
     MOV CX, 880 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA5 261 
-    MOV AX, 261
+    ; Instrucción: SILENCIO  130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_207
     JMP __NS21_ERROR_VAL
@@ -2907,11 +2918,10 @@ __NS21_MIN_207:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_207:
     MOV __NS21_MS, AX
-    MOV CX, 880 ; Frecuencia de la nota
-    CALL RUTINA_SONIDO
+    CALL RUTINA_SILENCIO
 
-    ; Instrucción: TOCAR LA5 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR LA5 130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_208
     JMP __NS21_ERROR_VAL
@@ -2924,7 +2934,7 @@ __NS21_MAX_208:
     MOV CX, 880 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL5 261 
+    ; Instrucción: TOCAR LA5 261 
     MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_209
@@ -2935,7 +2945,7 @@ __NS21_MIN_209:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_209:
     MOV __NS21_MS, AX
-    MOV CX, 784 ; Frecuencia de la nota
+    MOV CX, 880 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
     ; Instrucción: TOCAR LA5 261 
@@ -2952,7 +2962,7 @@ __NS21_MAX_210:
     MOV CX, 880 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE6 261 
+    ; Instrucción: TOCAR SOL5 261 
     MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_211
@@ -2963,11 +2973,11 @@ __NS21_MIN_211:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_211:
     MOV __NS21_MS, AX
-    MOV CX, 1175 ; Frecuencia de la nota
+    MOV CX, 784 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA5 130 
-    MOV AX, 130
+    ; Instrucción: TOCAR LA5 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_212
     JMP __NS21_ERROR_VAL
@@ -2980,7 +2990,7 @@ __NS21_MAX_212:
     MOV CX, 880 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL5 261 
+    ; Instrucción: TOCAR RE6 261 
     MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_213
@@ -2991,11 +3001,11 @@ __NS21_MIN_213:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_213:
     MOV __NS21_MS, AX
-    MOV CX, 784 ; Frecuencia de la nota
+    MOV CX, 1175 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE6 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR LA5 130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_214
     JMP __NS21_ERROR_VAL
@@ -3005,10 +3015,10 @@ __NS21_MIN_214:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_214:
     MOV __NS21_MS, AX
-    MOV CX, 1175 ; Frecuencia de la nota
+    MOV CX, 880 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA5 261 
+    ; Instrucción: TOCAR SOL5 261 
     MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_215
@@ -3019,10 +3029,10 @@ __NS21_MIN_215:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_215:
     MOV __NS21_MS, AX
-    MOV CX, 880 ; Frecuencia de la nota
+    MOV CX, 784 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL5 261 
+    ; Instrucción: TOCAR RE6 261 
     MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_216
@@ -3033,10 +3043,10 @@ __NS21_MIN_216:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_216:
     MOV __NS21_MS, AX
-    MOV CX, 784 ; Frecuencia de la nota
+    MOV CX, 1175 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA5 261 
+    ; Instrucción: TOCAR LA5 261 
     MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_217
@@ -3047,11 +3057,11 @@ __NS21_MIN_217:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_217:
     MOV __NS21_MS, AX
-    MOV CX, 698 ; Frecuencia de la nota
+    MOV CX, 880 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR DO6 260 
-    MOV AX, 260
+    ; Instrucción: TOCAR SOL5 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_218
     JMP __NS21_ERROR_VAL
@@ -3061,10 +3071,10 @@ __NS21_MIN_218:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_218:
     MOV __NS21_MS, AX
-    MOV CX, 1047 ; Frecuencia de la nota
+    MOV CX, 784 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL5 261 
+    ; Instrucción: TOCAR FA5 261 
     MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_219
@@ -3075,11 +3085,11 @@ __NS21_MIN_219:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_219:
     MOV __NS21_MS, AX
-    MOV CX, 784 ; Frecuencia de la nota
+    MOV CX, 698 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA5 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR DO6 260 
+    MOV AX, 260
     CMP AX, 1
     JGE __NS21_MIN_220
     JMP __NS21_ERROR_VAL
@@ -3089,10 +3099,10 @@ __NS21_MIN_220:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_220:
     MOV __NS21_MS, AX
-    MOV CX, 698 ; Frecuencia de la nota
+    MOV CX, 1047 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR MI5 261 
+    ; Instrucción: TOCAR SOL5 261 
     MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_221
@@ -3103,10 +3113,10 @@ __NS21_MIN_221:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_221:
     MOV __NS21_MS, AX
-    MOV CX, 659 ; Frecuencia de la nota
+    MOV CX, 784 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA#4 261 
+    ; Instrucción: TOCAR FA5 261 
     MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_222
@@ -3117,11 +3127,11 @@ __NS21_MIN_222:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_222:
     MOV __NS21_MS, AX
-    MOV CX, 466 ; Frecuencia de la nota
+    MOV CX, 698 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR DO5 130 
-    MOV AX, 130
+    ; Instrucción: TOCAR MI5 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_223
     JMP __NS21_ERROR_VAL
@@ -3131,11 +3141,11 @@ __NS21_MIN_223:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_223:
     MOV __NS21_MS, AX
-    MOV CX, 523 ; Frecuencia de la nota
+    MOV CX, 659 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE5 131 
-    MOV AX, 131
+    ; Instrucción: TOCAR LA#4 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_224
     JMP __NS21_ERROR_VAL
@@ -3145,10 +3155,10 @@ __NS21_MIN_224:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_224:
     MOV __NS21_MS, AX
-    MOV CX, 587 ; Frecuencia de la nota
+    MOV CX, 466 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: SILENCIO  130 
+    ; Instrucción: TOCAR DO5 130 
     MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_225
@@ -3159,10 +3169,11 @@ __NS21_MIN_225:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_225:
     MOV __NS21_MS, AX
-    CALL RUTINA_SILENCIO
+    MOV CX, 523 ; Frecuencia de la nota
+    CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA5 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR RE5 131 
+    MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_226
     JMP __NS21_ERROR_VAL
@@ -3172,11 +3183,11 @@ __NS21_MIN_226:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_226:
     MOV __NS21_MS, AX
-    MOV CX, 698 ; Frecuencia de la nota
+    MOV CX, 587 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR DO6 1174 
-    MOV AX, 1174
+    ; Instrucción: SILENCIO  130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_227
     JMP __NS21_ERROR_VAL
@@ -3186,11 +3197,10 @@ __NS21_MIN_227:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_227:
     MOV __NS21_MS, AX
-    MOV CX, 1047 ; Frecuencia de la nota
-    CALL RUTINA_SONIDO
+    CALL RUTINA_SILENCIO
 
-    ; Instrucción: SILENCIO  1044 
-    MOV AX, 1044
+    ; Instrucción: TOCAR FA5 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_228
     JMP __NS21_ERROR_VAL
@@ -3200,10 +3210,11 @@ __NS21_MIN_228:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_228:
     MOV __NS21_MS, AX
-    CALL RUTINA_SILENCIO
+    MOV CX, 698 ; Frecuencia de la nota
+    CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA5 130 
-    MOV AX, 130
+    ; Instrucción: TOCAR DO6 1174 
+    MOV AX, 1174
     CMP AX, 1
     JGE __NS21_MIN_229
     JMP __NS21_ERROR_VAL
@@ -3213,11 +3224,11 @@ __NS21_MIN_229:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_229:
     MOV __NS21_MS, AX
-    MOV CX, 698 ; Frecuencia de la nota
+    MOV CX, 1047 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE5 130 
-    MOV AX, 130
+    ; Instrucción: SILENCIO  1044 
+    MOV AX, 1044
     CMP AX, 1
     JGE __NS21_MIN_230
     JMP __NS21_ERROR_VAL
@@ -3227,11 +3238,10 @@ __NS21_MIN_230:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_230:
     MOV __NS21_MS, AX
-    MOV CX, 587 ; Frecuencia de la nota
-    CALL RUTINA_SONIDO
+    CALL RUTINA_SILENCIO
 
-    ; Instrucción: TOCAR FA5 131 
-    MOV AX, 131
+    ; Instrucción: TOCAR FA5 130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_231
     JMP __NS21_ERROR_VAL
@@ -3244,7 +3254,7 @@ __NS21_MAX_231:
     MOV CX, 698 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL5 130 
+    ; Instrucción: TOCAR RE5 130 
     MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_232
@@ -3255,10 +3265,10 @@ __NS21_MIN_232:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_232:
     MOV __NS21_MS, AX
-    MOV CX, 784 ; Frecuencia de la nota
+    MOV CX, 587 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL#5 131 
+    ; Instrucción: TOCAR FA5 131 
     MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_233
@@ -3269,7 +3279,7 @@ __NS21_MIN_233:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_233:
     MOV __NS21_MS, AX
-    MOV CX, 831 ; Frecuencia de la nota
+    MOV CX, 698 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
     ; Instrucción: TOCAR SOL5 130 
@@ -3286,7 +3296,7 @@ __NS21_MAX_234:
     MOV CX, 784 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA5 131 
+    ; Instrucción: TOCAR SOL#5 131 
     MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_235
@@ -3297,10 +3307,10 @@ __NS21_MIN_235:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_235:
     MOV __NS21_MS, AX
-    MOV CX, 698 ; Frecuencia de la nota
+    MOV CX, 831 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE5 130 
+    ; Instrucción: TOCAR SOL5 130 
     MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_236
@@ -3311,11 +3321,11 @@ __NS21_MIN_236:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_236:
     MOV __NS21_MS, AX
-    MOV CX, 587 ; Frecuencia de la nota
+    MOV CX, 784 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL#5 65 
-    MOV AX, 65
+    ; Instrucción: TOCAR FA5 131 
+    MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_237
     JMP __NS21_ERROR_VAL
@@ -3325,11 +3335,11 @@ __NS21_MIN_237:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_237:
     MOV __NS21_MS, AX
-    MOV CX, 831 ; Frecuencia de la nota
+    MOV CX, 698 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL5 65 
-    MOV AX, 65
+    ; Instrucción: TOCAR RE5 130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_238
     JMP __NS21_ERROR_VAL
@@ -3339,11 +3349,11 @@ __NS21_MIN_238:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_238:
     MOV __NS21_MS, AX
-    MOV CX, 784 ; Frecuencia de la nota
+    MOV CX, 587 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA5 66 
-    MOV AX, 66
+    ; Instrucción: TOCAR SOL#5 65 
+    MOV AX, 65
     CMP AX, 1
     JGE __NS21_MIN_239
     JMP __NS21_ERROR_VAL
@@ -3353,10 +3363,10 @@ __NS21_MIN_239:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_239:
     MOV __NS21_MS, AX
-    MOV CX, 698 ; Frecuencia de la nota
+    MOV CX, 831 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE5 65 
+    ; Instrucción: TOCAR SOL5 65 
     MOV AX, 65
     CMP AX, 1
     JGE __NS21_MIN_240
@@ -3367,11 +3377,11 @@ __NS21_MIN_240:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_240:
     MOV __NS21_MS, AX
-    MOV CX, 587 ; Frecuencia de la nota
+    MOV CX, 784 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA5 130 
-    MOV AX, 130
+    ; Instrucción: TOCAR FA5 66 
+    MOV AX, 66
     CMP AX, 1
     JGE __NS21_MIN_241
     JMP __NS21_ERROR_VAL
@@ -3384,8 +3394,8 @@ __NS21_MAX_241:
     MOV CX, 698 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: SILENCIO  131 
-    MOV AX, 131
+    ; Instrucción: TOCAR RE5 65 
+    MOV AX, 65
     CMP AX, 1
     JGE __NS21_MIN_242
     JMP __NS21_ERROR_VAL
@@ -3395,10 +3405,11 @@ __NS21_MIN_242:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_242:
     MOV __NS21_MS, AX
-    CALL RUTINA_SILENCIO
+    MOV CX, 587 ; Frecuencia de la nota
+    CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL5 1043 
-    MOV AX, 1043
+    ; Instrucción: TOCAR FA5 130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_243
     JMP __NS21_ERROR_VAL
@@ -3408,7 +3419,7 @@ __NS21_MIN_243:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_243:
     MOV __NS21_MS, AX
-    MOV CX, 784 ; Frecuencia de la nota
+    MOV CX, 698 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
     ; Instrucción: SILENCIO  131 
@@ -3424,8 +3435,8 @@ __NS21_MAX_244:
     MOV __NS21_MS, AX
     CALL RUTINA_SILENCIO
 
-    ; Instrucción: TOCAR SOL#5 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR SOL5 1043 
+    MOV AX, 1043
     CMP AX, 1
     JGE __NS21_MIN_245
     JMP __NS21_ERROR_VAL
@@ -3435,11 +3446,11 @@ __NS21_MIN_245:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_245:
     MOV __NS21_MS, AX
-    MOV CX, 831 ; Frecuencia de la nota
+    MOV CX, 784 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA5 130 
-    MOV AX, 130
+    ; Instrucción: SILENCIO  131 
+    MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_246
     JMP __NS21_ERROR_VAL
@@ -3449,11 +3460,10 @@ __NS21_MIN_246:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_246:
     MOV __NS21_MS, AX
-    MOV CX, 880 ; Frecuencia de la nota
-    CALL RUTINA_SONIDO
+    CALL RUTINA_SILENCIO
 
-    ; Instrucción: TOCAR DO6 130 
-    MOV AX, 130
+    ; Instrucción: TOCAR SOL#5 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_247
     JMP __NS21_ERROR_VAL
@@ -3463,11 +3473,11 @@ __NS21_MIN_247:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_247:
     MOV __NS21_MS, AX
-    MOV CX, 1047 ; Frecuencia de la nota
+    MOV CX, 831 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: SILENCIO  131 
-    MOV AX, 131
+    ; Instrucción: TOCAR LA5 130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_248
     JMP __NS21_ERROR_VAL
@@ -3477,9 +3487,10 @@ __NS21_MIN_248:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_248:
     MOV __NS21_MS, AX
-    CALL RUTINA_SILENCIO
+    MOV CX, 880 ; Frecuencia de la nota
+    CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA5 130 
+    ; Instrucción: TOCAR DO6 130 
     MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_249
@@ -3490,10 +3501,10 @@ __NS21_MIN_249:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_249:
     MOV __NS21_MS, AX
-    MOV CX, 880 ; Frecuencia de la nota
+    MOV CX, 1047 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL#5 131 
+    ; Instrucción: SILENCIO  131 
     MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_250
@@ -3504,10 +3515,9 @@ __NS21_MIN_250:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_250:
     MOV __NS21_MS, AX
-    MOV CX, 831 ; Frecuencia de la nota
-    CALL RUTINA_SONIDO
+    CALL RUTINA_SILENCIO
 
-    ; Instrucción: TOCAR SOL5 130 
+    ; Instrucción: TOCAR LA5 130 
     MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_251
@@ -3518,10 +3528,10 @@ __NS21_MIN_251:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_251:
     MOV __NS21_MS, AX
-    MOV CX, 784 ; Frecuencia de la nota
+    MOV CX, 880 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA5 131 
+    ; Instrucción: TOCAR SOL#5 131 
     MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_252
@@ -3532,10 +3542,10 @@ __NS21_MIN_252:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_252:
     MOV __NS21_MS, AX
-    MOV CX, 698 ; Frecuencia de la nota
+    MOV CX, 831 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE5 130 
+    ; Instrucción: TOCAR SOL5 130 
     MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_253
@@ -3546,11 +3556,11 @@ __NS21_MIN_253:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_253:
     MOV __NS21_MS, AX
-    MOV CX, 587 ; Frecuencia de la nota
+    MOV CX, 784 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR MI5 130 
-    MOV AX, 130
+    ; Instrucción: TOCAR FA5 131 
+    MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_254
     JMP __NS21_ERROR_VAL
@@ -3560,11 +3570,11 @@ __NS21_MIN_254:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_254:
     MOV __NS21_MS, AX
-    MOV CX, 659 ; Frecuencia de la nota
+    MOV CX, 698 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA5 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR RE5 130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_255
     JMP __NS21_ERROR_VAL
@@ -3574,11 +3584,11 @@ __NS21_MIN_255:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_255:
     MOV __NS21_MS, AX
-    MOV CX, 698 ; Frecuencia de la nota
+    MOV CX, 587 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL5 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR MI5 130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_256
     JMP __NS21_ERROR_VAL
@@ -3588,10 +3598,10 @@ __NS21_MIN_256:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_256:
     MOV __NS21_MS, AX
-    MOV CX, 784 ; Frecuencia de la nota
+    MOV CX, 659 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA5 261 
+    ; Instrucción: TOCAR FA5 261 
     MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_257
@@ -3602,10 +3612,10 @@ __NS21_MIN_257:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_257:
     MOV __NS21_MS, AX
-    MOV CX, 880 ; Frecuencia de la nota
+    MOV CX, 698 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR DO6 261 
+    ; Instrucción: TOCAR SOL5 261 
     MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_258
@@ -3616,10 +3626,10 @@ __NS21_MIN_258:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_258:
     MOV __NS21_MS, AX
-    MOV CX, 1047 ; Frecuencia de la nota
+    MOV CX, 784 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR DO#6 261 
+    ; Instrucción: TOCAR LA5 261 
     MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_259
@@ -3630,10 +3640,10 @@ __NS21_MIN_259:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_259:
     MOV __NS21_MS, AX
-    MOV CX, 1109 ; Frecuencia de la nota
+    MOV CX, 880 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL#5 261 
+    ; Instrucción: TOCAR DO6 261 
     MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_260
@@ -3644,11 +3654,11 @@ __NS21_MIN_260:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_260:
     MOV __NS21_MS, AX
-    MOV CX, 831 ; Frecuencia de la nota
+    MOV CX, 1047 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL#5 130 
-    MOV AX, 130
+    ; Instrucción: TOCAR DO#6 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_261
     JMP __NS21_ERROR_VAL
@@ -3658,11 +3668,11 @@ __NS21_MIN_261:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_261:
     MOV __NS21_MS, AX
-    MOV CX, 831 ; Frecuencia de la nota
+    MOV CX, 1109 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL5 131 
-    MOV AX, 131
+    ; Instrucción: TOCAR SOL#5 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_262
     JMP __NS21_ERROR_VAL
@@ -3672,10 +3682,10 @@ __NS21_MIN_262:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_262:
     MOV __NS21_MS, AX
-    MOV CX, 784 ; Frecuencia de la nota
+    MOV CX, 831 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA5 130 
+    ; Instrucción: TOCAR SOL#5 130 
     MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_263
@@ -3686,11 +3696,11 @@ __NS21_MIN_263:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_263:
     MOV __NS21_MS, AX
-    MOV CX, 698 ; Frecuencia de la nota
+    MOV CX, 831 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL5 1174 
-    MOV AX, 1174
+    ; Instrucción: TOCAR SOL5 131 
+    MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_264
     JMP __NS21_ERROR_VAL
@@ -3703,8 +3713,8 @@ __NS21_MAX_264:
     MOV CX, 784 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA4 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR FA5 130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_265
     JMP __NS21_ERROR_VAL
@@ -3714,11 +3724,11 @@ __NS21_MIN_265:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_265:
     MOV __NS21_MS, AX
-    MOV CX, 349 ; Frecuencia de la nota
+    MOV CX, 698 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL4 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR SOL5 1174 
+    MOV AX, 1174
     CMP AX, 1
     JGE __NS21_MIN_266
     JMP __NS21_ERROR_VAL
@@ -3728,11 +3738,11 @@ __NS21_MIN_266:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_266:
     MOV __NS21_MS, AX
-    MOV CX, 392 ; Frecuencia de la nota
+    MOV CX, 784 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA4 260 
-    MOV AX, 260
+    ; Instrucción: TOCAR FA4 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_267
     JMP __NS21_ERROR_VAL
@@ -3742,10 +3752,10 @@ __NS21_MIN_267:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_267:
     MOV __NS21_MS, AX
-    MOV CX, 440 ; Frecuencia de la nota
+    MOV CX, 349 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA5 261 
+    ; Instrucción: TOCAR SOL4 261 
     MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_268
@@ -3756,11 +3766,11 @@ __NS21_MIN_268:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_268:
     MOV __NS21_MS, AX
-    MOV CX, 698 ; Frecuencia de la nota
+    MOV CX, 392 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR MI5 522 
-    MOV AX, 522
+    ; Instrucción: TOCAR LA4 260 
+    MOV AX, 260
     CMP AX, 1
     JGE __NS21_MIN_269
     JMP __NS21_ERROR_VAL
@@ -3770,11 +3780,11 @@ __NS21_MIN_269:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_269:
     MOV __NS21_MS, AX
-    MOV CX, 659 ; Frecuencia de la nota
+    MOV CX, 440 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE5 522 
-    MOV AX, 522
+    ; Instrucción: TOCAR FA5 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_270
     JMP __NS21_ERROR_VAL
@@ -3784,7 +3794,7 @@ __NS21_MIN_270:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_270:
     MOV __NS21_MS, AX
-    MOV CX, 587 ; Frecuencia de la nota
+    MOV CX, 698 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
     ; Instrucción: TOCAR MI5 522 
@@ -3801,8 +3811,8 @@ __NS21_MAX_271:
     MOV CX, 659 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA5 521 
-    MOV AX, 521
+    ; Instrucción: TOCAR RE5 522 
+    MOV AX, 522
     CMP AX, 1
     JGE __NS21_MIN_272
     JMP __NS21_ERROR_VAL
@@ -3812,10 +3822,10 @@ __NS21_MIN_272:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_272:
     MOV __NS21_MS, AX
-    MOV CX, 698 ; Frecuencia de la nota
+    MOV CX, 587 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL5 522 
+    ; Instrucción: TOCAR MI5 522 
     MOV AX, 522
     CMP AX, 1
     JGE __NS21_MIN_273
@@ -3826,11 +3836,11 @@ __NS21_MIN_273:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_273:
     MOV __NS21_MS, AX
-    MOV CX, 784 ; Frecuencia de la nota
+    MOV CX, 659 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR MI5 522 
-    MOV AX, 522
+    ; Instrucción: TOCAR FA5 521 
+    MOV AX, 521
     CMP AX, 1
     JGE __NS21_MIN_274
     JMP __NS21_ERROR_VAL
@@ -3840,11 +3850,11 @@ __NS21_MIN_274:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_274:
     MOV __NS21_MS, AX
-    MOV CX, 659 ; Frecuencia de la nota
+    MOV CX, 698 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA5 1043 
-    MOV AX, 1043
+    ; Instrucción: TOCAR SOL5 522 
+    MOV AX, 522
     CMP AX, 1
     JGE __NS21_MIN_275
     JMP __NS21_ERROR_VAL
@@ -3854,11 +3864,11 @@ __NS21_MIN_275:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_275:
     MOV __NS21_MS, AX
-    MOV CX, 880 ; Frecuencia de la nota
+    MOV CX, 784 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA5 131 
-    MOV AX, 131
+    ; Instrucción: TOCAR MI5 522 
+    MOV AX, 522
     CMP AX, 1
     JGE __NS21_MIN_276
     JMP __NS21_ERROR_VAL
@@ -3868,11 +3878,11 @@ __NS21_MIN_276:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_276:
     MOV __NS21_MS, AX
-    MOV CX, 880 ; Frecuencia de la nota
+    MOV CX, 659 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL#5 130 
-    MOV AX, 130
+    ; Instrucción: TOCAR LA5 1043 
+    MOV AX, 1043
     CMP AX, 1
     JGE __NS21_MIN_277
     JMP __NS21_ERROR_VAL
@@ -3882,10 +3892,10 @@ __NS21_MIN_277:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_277:
     MOV __NS21_MS, AX
-    MOV CX, 831 ; Frecuencia de la nota
+    MOV CX, 880 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL5 131 
+    ; Instrucción: TOCAR LA5 131 
     MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_278
@@ -3896,10 +3906,10 @@ __NS21_MIN_278:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_278:
     MOV __NS21_MS, AX
-    MOV CX, 784 ; Frecuencia de la nota
+    MOV CX, 880 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA#5 130 
+    ; Instrucción: TOCAR SOL#5 130 
     MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_279
@@ -3910,11 +3920,11 @@ __NS21_MIN_279:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_279:
     MOV __NS21_MS, AX
-    MOV CX, 740 ; Frecuencia de la nota
+    MOV CX, 831 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA5 130 
-    MOV AX, 130
+    ; Instrucción: TOCAR SOL5 131 
+    MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_280
     JMP __NS21_ERROR_VAL
@@ -3924,11 +3934,11 @@ __NS21_MIN_280:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_280:
     MOV __NS21_MS, AX
-    MOV CX, 698 ; Frecuencia de la nota
+    MOV CX, 784 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR MI5 131 
-    MOV AX, 131
+    ; Instrucción: TOCAR FA#5 130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_281
     JMP __NS21_ERROR_VAL
@@ -3938,10 +3948,10 @@ __NS21_MIN_281:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_281:
     MOV __NS21_MS, AX
-    MOV CX, 659 ; Frecuencia de la nota
+    MOV CX, 740 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE#5 130 
+    ; Instrucción: TOCAR FA5 130 
     MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_282
@@ -3952,10 +3962,10 @@ __NS21_MIN_282:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_282:
     MOV __NS21_MS, AX
-    MOV CX, 622 ; Frecuencia de la nota
+    MOV CX, 698 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE5 131 
+    ; Instrucción: TOCAR MI5 131 
     MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_283
@@ -3966,11 +3976,11 @@ __NS21_MIN_283:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_283:
     MOV __NS21_MS, AX
-    MOV CX, 587 ; Frecuencia de la nota
+    MOV CX, 659 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR DO#5 913 
-    MOV AX, 913
+    ; Instrucción: TOCAR RE#5 130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_284
     JMP __NS21_ERROR_VAL
@@ -3980,11 +3990,11 @@ __NS21_MIN_284:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_284:
     MOV __NS21_MS, AX
-    MOV CX, 554 ; Frecuencia de la nota
+    MOV CX, 622 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE#5 1174 
-    MOV AX, 1174
+    ; Instrucción: TOCAR RE5 131 
+    MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_285
     JMP __NS21_ERROR_VAL
@@ -3994,11 +4004,11 @@ __NS21_MIN_285:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_285:
     MOV __NS21_MS, AX
-    MOV CX, 622 ; Frecuencia de la nota
+    MOV CX, 587 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: SILENCIO  1043 
-    MOV AX, 1043
+    ; Instrucción: TOCAR DO#5 913 
+    MOV AX, 913
     CMP AX, 1
     JGE __NS21_MIN_286
     JMP __NS21_ERROR_VAL
@@ -4008,10 +4018,11 @@ __NS21_MIN_286:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_286:
     MOV __NS21_MS, AX
-    CALL RUTINA_SILENCIO
+    MOV CX, 554 ; Frecuencia de la nota
+    CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA5 131 
-    MOV AX, 131
+    ; Instrucción: TOCAR RE#5 1174 
+    MOV AX, 1174
     CMP AX, 1
     JGE __NS21_MIN_287
     JMP __NS21_ERROR_VAL
@@ -4021,11 +4032,11 @@ __NS21_MIN_287:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_287:
     MOV __NS21_MS, AX
-    MOV CX, 698 ; Frecuencia de la nota
+    MOV CX, 622 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE5 130 
-    MOV AX, 130
+    ; Instrucción: SILENCIO  1043 
+    MOV AX, 1043
     CMP AX, 1
     JGE __NS21_MIN_288
     JMP __NS21_ERROR_VAL
@@ -4035,8 +4046,7 @@ __NS21_MIN_288:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_288:
     MOV __NS21_MS, AX
-    MOV CX, 587 ; Frecuencia de la nota
-    CALL RUTINA_SONIDO
+    CALL RUTINA_SILENCIO
 
     ; Instrucción: TOCAR FA5 131 
     MOV AX, 131
@@ -4052,7 +4062,7 @@ __NS21_MAX_289:
     MOV CX, 698 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL5 130 
+    ; Instrucción: TOCAR RE5 130 
     MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_290
@@ -4063,11 +4073,11 @@ __NS21_MIN_290:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_290:
     MOV __NS21_MS, AX
-    MOV CX, 784 ; Frecuencia de la nota
+    MOV CX, 587 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL#5 130 
-    MOV AX, 130
+    ; Instrucción: TOCAR FA5 131 
+    MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_291
     JMP __NS21_ERROR_VAL
@@ -4077,11 +4087,11 @@ __NS21_MIN_291:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_291:
     MOV __NS21_MS, AX
-    MOV CX, 831 ; Frecuencia de la nota
+    MOV CX, 698 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL5 131 
-    MOV AX, 131
+    ; Instrucción: TOCAR SOL5 130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_292
     JMP __NS21_ERROR_VAL
@@ -4094,7 +4104,7 @@ __NS21_MAX_292:
     MOV CX, 784 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA5 130 
+    ; Instrucción: TOCAR SOL#5 130 
     MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_293
@@ -4105,10 +4115,10 @@ __NS21_MIN_293:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_293:
     MOV __NS21_MS, AX
-    MOV CX, 698 ; Frecuencia de la nota
+    MOV CX, 831 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE5 131 
+    ; Instrucción: TOCAR SOL5 131 
     MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_294
@@ -4119,11 +4129,11 @@ __NS21_MIN_294:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_294:
     MOV __NS21_MS, AX
-    MOV CX, 587 ; Frecuencia de la nota
+    MOV CX, 784 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL#5 65 
-    MOV AX, 65
+    ; Instrucción: TOCAR FA5 130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_295
     JMP __NS21_ERROR_VAL
@@ -4133,11 +4143,11 @@ __NS21_MIN_295:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_295:
     MOV __NS21_MS, AX
-    MOV CX, 831 ; Frecuencia de la nota
+    MOV CX, 698 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL5 65 
-    MOV AX, 65
+    ; Instrucción: TOCAR RE5 131 
+    MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_296
     JMP __NS21_ERROR_VAL
@@ -4147,10 +4157,10 @@ __NS21_MIN_296:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_296:
     MOV __NS21_MS, AX
-    MOV CX, 784 ; Frecuencia de la nota
+    MOV CX, 587 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA5 65 
+    ; Instrucción: TOCAR SOL#5 65 
     MOV AX, 65
     CMP AX, 1
     JGE __NS21_MIN_297
@@ -4161,11 +4171,11 @@ __NS21_MIN_297:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_297:
     MOV __NS21_MS, AX
-    MOV CX, 698 ; Frecuencia de la nota
+    MOV CX, 831 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE5 66 
-    MOV AX, 66
+    ; Instrucción: TOCAR SOL5 65 
+    MOV AX, 65
     CMP AX, 1
     JGE __NS21_MIN_298
     JMP __NS21_ERROR_VAL
@@ -4175,11 +4185,11 @@ __NS21_MIN_298:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_298:
     MOV __NS21_MS, AX
-    MOV CX, 587 ; Frecuencia de la nota
+    MOV CX, 784 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA5 130 
-    MOV AX, 130
+    ; Instrucción: TOCAR FA5 65 
+    MOV AX, 65
     CMP AX, 1
     JGE __NS21_MIN_299
     JMP __NS21_ERROR_VAL
@@ -4192,8 +4202,8 @@ __NS21_MAX_299:
     MOV CX, 698 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: SILENCIO  130 
-    MOV AX, 130
+    ; Instrucción: TOCAR RE5 66 
+    MOV AX, 66
     CMP AX, 1
     JGE __NS21_MIN_300
     JMP __NS21_ERROR_VAL
@@ -4203,10 +4213,11 @@ __NS21_MIN_300:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_300:
     MOV __NS21_MS, AX
-    CALL RUTINA_SILENCIO
+    MOV CX, 587 ; Frecuencia de la nota
+    CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL5 1044 
-    MOV AX, 1044
+    ; Instrucción: TOCAR FA5 130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_301
     JMP __NS21_ERROR_VAL
@@ -4216,7 +4227,7 @@ __NS21_MIN_301:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_301:
     MOV __NS21_MS, AX
-    MOV CX, 784 ; Frecuencia de la nota
+    MOV CX, 698 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
     ; Instrucción: SILENCIO  130 
@@ -4232,8 +4243,8 @@ __NS21_MAX_302:
     MOV __NS21_MS, AX
     CALL RUTINA_SILENCIO
 
-    ; Instrucción: TOCAR SOL#5 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR SOL5 1044 
+    MOV AX, 1044
     CMP AX, 1
     JGE __NS21_MIN_303
     JMP __NS21_ERROR_VAL
@@ -4243,11 +4254,11 @@ __NS21_MIN_303:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_303:
     MOV __NS21_MS, AX
-    MOV CX, 831 ; Frecuencia de la nota
+    MOV CX, 784 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA5 131 
-    MOV AX, 131
+    ; Instrucción: SILENCIO  130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_304
     JMP __NS21_ERROR_VAL
@@ -4257,11 +4268,10 @@ __NS21_MIN_304:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_304:
     MOV __NS21_MS, AX
-    MOV CX, 880 ; Frecuencia de la nota
-    CALL RUTINA_SONIDO
+    CALL RUTINA_SILENCIO
 
-    ; Instrucción: TOCAR DO6 130 
-    MOV AX, 130
+    ; Instrucción: TOCAR SOL#5 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_305
     JMP __NS21_ERROR_VAL
@@ -4271,10 +4281,10 @@ __NS21_MIN_305:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_305:
     MOV __NS21_MS, AX
-    MOV CX, 1047 ; Frecuencia de la nota
+    MOV CX, 831 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: SILENCIO  131 
+    ; Instrucción: TOCAR LA5 131 
     MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_306
@@ -4285,9 +4295,10 @@ __NS21_MIN_306:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_306:
     MOV __NS21_MS, AX
-    CALL RUTINA_SILENCIO
+    MOV CX, 880 ; Frecuencia de la nota
+    CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA5 130 
+    ; Instrucción: TOCAR DO6 130 
     MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_307
@@ -4298,11 +4309,11 @@ __NS21_MIN_307:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_307:
     MOV __NS21_MS, AX
-    MOV CX, 880 ; Frecuencia de la nota
+    MOV CX, 1047 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL#5 130 
-    MOV AX, 130
+    ; Instrucción: SILENCIO  131 
+    MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_308
     JMP __NS21_ERROR_VAL
@@ -4312,11 +4323,10 @@ __NS21_MIN_308:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_308:
     MOV __NS21_MS, AX
-    MOV CX, 831 ; Frecuencia de la nota
-    CALL RUTINA_SONIDO
+    CALL RUTINA_SILENCIO
 
-    ; Instrucción: TOCAR SOL5 131 
-    MOV AX, 131
+    ; Instrucción: TOCAR LA5 130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_309
     JMP __NS21_ERROR_VAL
@@ -4326,10 +4336,10 @@ __NS21_MIN_309:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_309:
     MOV __NS21_MS, AX
-    MOV CX, 784 ; Frecuencia de la nota
+    MOV CX, 880 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA5 130 
+    ; Instrucción: TOCAR SOL#5 130 
     MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_310
@@ -4340,10 +4350,10 @@ __NS21_MIN_310:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_310:
     MOV __NS21_MS, AX
-    MOV CX, 698 ; Frecuencia de la nota
+    MOV CX, 831 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE5 131 
+    ; Instrucción: TOCAR SOL5 131 
     MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_311
@@ -4354,10 +4364,10 @@ __NS21_MIN_311:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_311:
     MOV __NS21_MS, AX
-    MOV CX, 587 ; Frecuencia de la nota
+    MOV CX, 784 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR MI5 130 
+    ; Instrucción: TOCAR FA5 130 
     MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_312
@@ -4368,11 +4378,11 @@ __NS21_MIN_312:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_312:
     MOV __NS21_MS, AX
-    MOV CX, 659 ; Frecuencia de la nota
+    MOV CX, 698 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA5 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR RE5 131 
+    MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_313
     JMP __NS21_ERROR_VAL
@@ -4382,11 +4392,11 @@ __NS21_MIN_313:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_313:
     MOV __NS21_MS, AX
-    MOV CX, 698 ; Frecuencia de la nota
+    MOV CX, 587 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL5 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR MI5 130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_314
     JMP __NS21_ERROR_VAL
@@ -4396,10 +4406,10 @@ __NS21_MIN_314:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_314:
     MOV __NS21_MS, AX
-    MOV CX, 784 ; Frecuencia de la nota
+    MOV CX, 659 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA5 261 
+    ; Instrucción: TOCAR FA5 261 
     MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_315
@@ -4410,10 +4420,10 @@ __NS21_MIN_315:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_315:
     MOV __NS21_MS, AX
-    MOV CX, 880 ; Frecuencia de la nota
+    MOV CX, 698 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR DO6 261 
+    ; Instrucción: TOCAR SOL5 261 
     MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_316
@@ -4424,11 +4434,11 @@ __NS21_MIN_316:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_316:
     MOV __NS21_MS, AX
-    MOV CX, 1047 ; Frecuencia de la nota
+    MOV CX, 784 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR DO#6 260 
-    MOV AX, 260
+    ; Instrucción: TOCAR LA5 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_317
     JMP __NS21_ERROR_VAL
@@ -4438,10 +4448,10 @@ __NS21_MIN_317:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_317:
     MOV __NS21_MS, AX
-    MOV CX, 1109 ; Frecuencia de la nota
+    MOV CX, 880 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL#5 261 
+    ; Instrucción: TOCAR DO6 261 
     MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_318
@@ -4452,11 +4462,11 @@ __NS21_MIN_318:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_318:
     MOV __NS21_MS, AX
-    MOV CX, 831 ; Frecuencia de la nota
+    MOV CX, 1047 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL#5 131 
-    MOV AX, 131
+    ; Instrucción: TOCAR DO#6 260 
+    MOV AX, 260
     CMP AX, 1
     JGE __NS21_MIN_319
     JMP __NS21_ERROR_VAL
@@ -4466,11 +4476,11 @@ __NS21_MIN_319:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_319:
     MOV __NS21_MS, AX
-    MOV CX, 831 ; Frecuencia de la nota
+    MOV CX, 1109 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL5 130 
-    MOV AX, 130
+    ; Instrucción: TOCAR SOL#5 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_320
     JMP __NS21_ERROR_VAL
@@ -4480,10 +4490,10 @@ __NS21_MIN_320:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_320:
     MOV __NS21_MS, AX
-    MOV CX, 784 ; Frecuencia de la nota
+    MOV CX, 831 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA5 131 
+    ; Instrucción: TOCAR SOL#5 131 
     MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_321
@@ -4494,11 +4504,11 @@ __NS21_MIN_321:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_321:
     MOV __NS21_MS, AX
-    MOV CX, 698 ; Frecuencia de la nota
+    MOV CX, 831 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL5 1174 
-    MOV AX, 1174
+    ; Instrucción: TOCAR SOL5 130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_322
     JMP __NS21_ERROR_VAL
@@ -4511,8 +4521,8 @@ __NS21_MAX_322:
     MOV CX, 784 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA4 260 
-    MOV AX, 260
+    ; Instrucción: TOCAR FA5 131 
+    MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_323
     JMP __NS21_ERROR_VAL
@@ -4522,11 +4532,11 @@ __NS21_MIN_323:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_323:
     MOV __NS21_MS, AX
-    MOV CX, 349 ; Frecuencia de la nota
+    MOV CX, 698 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL4 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR SOL5 1174 
+    MOV AX, 1174
     CMP AX, 1
     JGE __NS21_MIN_324
     JMP __NS21_ERROR_VAL
@@ -4536,11 +4546,11 @@ __NS21_MIN_324:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_324:
     MOV __NS21_MS, AX
-    MOV CX, 392 ; Frecuencia de la nota
+    MOV CX, 784 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA4 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR FA4 260 
+    MOV AX, 260
     CMP AX, 1
     JGE __NS21_MIN_325
     JMP __NS21_ERROR_VAL
@@ -4550,10 +4560,10 @@ __NS21_MIN_325:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_325:
     MOV __NS21_MS, AX
-    MOV CX, 440 ; Frecuencia de la nota
+    MOV CX, 349 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA5 261 
+    ; Instrucción: TOCAR SOL4 261 
     MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_326
@@ -4564,11 +4574,11 @@ __NS21_MIN_326:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_326:
     MOV __NS21_MS, AX
-    MOV CX, 698 ; Frecuencia de la nota
+    MOV CX, 392 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR MI5 522 
-    MOV AX, 522
+    ; Instrucción: TOCAR LA4 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_327
     JMP __NS21_ERROR_VAL
@@ -4578,11 +4588,11 @@ __NS21_MIN_327:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_327:
     MOV __NS21_MS, AX
-    MOV CX, 659 ; Frecuencia de la nota
+    MOV CX, 440 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE5 522 
-    MOV AX, 522
+    ; Instrucción: TOCAR FA5 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_328
     JMP __NS21_ERROR_VAL
@@ -4592,11 +4602,11 @@ __NS21_MIN_328:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_328:
     MOV __NS21_MS, AX
-    MOV CX, 587 ; Frecuencia de la nota
+    MOV CX, 698 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR MI5 521 
-    MOV AX, 521
+    ; Instrucción: TOCAR MI5 522 
+    MOV AX, 522
     CMP AX, 1
     JGE __NS21_MIN_329
     JMP __NS21_ERROR_VAL
@@ -4609,7 +4619,7 @@ __NS21_MAX_329:
     MOV CX, 659 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA5 522 
+    ; Instrucción: TOCAR RE5 522 
     MOV AX, 522
     CMP AX, 1
     JGE __NS21_MIN_330
@@ -4620,11 +4630,11 @@ __NS21_MIN_330:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_330:
     MOV __NS21_MS, AX
-    MOV CX, 698 ; Frecuencia de la nota
+    MOV CX, 587 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL5 522 
-    MOV AX, 522
+    ; Instrucción: TOCAR MI5 521 
+    MOV AX, 521
     CMP AX, 1
     JGE __NS21_MIN_331
     JMP __NS21_ERROR_VAL
@@ -4634,11 +4644,11 @@ __NS21_MIN_331:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_331:
     MOV __NS21_MS, AX
-    MOV CX, 784 ; Frecuencia de la nota
+    MOV CX, 659 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR MI5 521 
-    MOV AX, 521
+    ; Instrucción: TOCAR FA5 522 
+    MOV AX, 522
     CMP AX, 1
     JGE __NS21_MIN_332
     JMP __NS21_ERROR_VAL
@@ -4648,11 +4658,11 @@ __NS21_MIN_332:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_332:
     MOV __NS21_MS, AX
-    MOV CX, 659 ; Frecuencia de la nota
+    MOV CX, 698 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA5 1044 
-    MOV AX, 1044
+    ; Instrucción: TOCAR SOL5 522 
+    MOV AX, 522
     CMP AX, 1
     JGE __NS21_MIN_333
     JMP __NS21_ERROR_VAL
@@ -4662,11 +4672,11 @@ __NS21_MIN_333:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_333:
     MOV __NS21_MS, AX
-    MOV CX, 880 ; Frecuencia de la nota
+    MOV CX, 784 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA5 130 
-    MOV AX, 130
+    ; Instrucción: TOCAR MI5 521 
+    MOV AX, 521
     CMP AX, 1
     JGE __NS21_MIN_334
     JMP __NS21_ERROR_VAL
@@ -4676,11 +4686,11 @@ __NS21_MIN_334:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_334:
     MOV __NS21_MS, AX
-    MOV CX, 880 ; Frecuencia de la nota
+    MOV CX, 659 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL#5 131 
-    MOV AX, 131
+    ; Instrucción: TOCAR LA5 1044 
+    MOV AX, 1044
     CMP AX, 1
     JGE __NS21_MIN_335
     JMP __NS21_ERROR_VAL
@@ -4690,10 +4700,10 @@ __NS21_MIN_335:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_335:
     MOV __NS21_MS, AX
-    MOV CX, 831 ; Frecuencia de la nota
+    MOV CX, 880 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL5 130 
+    ; Instrucción: TOCAR LA5 130 
     MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_336
@@ -4704,10 +4714,10 @@ __NS21_MIN_336:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_336:
     MOV __NS21_MS, AX
-    MOV CX, 784 ; Frecuencia de la nota
+    MOV CX, 880 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA#5 131 
+    ; Instrucción: TOCAR SOL#5 131 
     MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_337
@@ -4718,10 +4728,10 @@ __NS21_MIN_337:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_337:
     MOV __NS21_MS, AX
-    MOV CX, 740 ; Frecuencia de la nota
+    MOV CX, 831 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA5 130 
+    ; Instrucción: TOCAR SOL5 130 
     MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_338
@@ -4732,10 +4742,10 @@ __NS21_MIN_338:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_338:
     MOV __NS21_MS, AX
-    MOV CX, 698 ; Frecuencia de la nota
+    MOV CX, 784 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR MI5 131 
+    ; Instrucción: TOCAR FA#5 131 
     MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_339
@@ -4746,10 +4756,10 @@ __NS21_MIN_339:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_339:
     MOV __NS21_MS, AX
-    MOV CX, 659 ; Frecuencia de la nota
+    MOV CX, 740 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE#5 130 
+    ; Instrucción: TOCAR FA5 130 
     MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_340
@@ -4760,11 +4770,11 @@ __NS21_MIN_340:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_340:
     MOV __NS21_MS, AX
-    MOV CX, 622 ; Frecuencia de la nota
+    MOV CX, 698 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE5 130 
-    MOV AX, 130
+    ; Instrucción: TOCAR MI5 131 
+    MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_341
     JMP __NS21_ERROR_VAL
@@ -4774,11 +4784,11 @@ __NS21_MIN_341:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_341:
     MOV __NS21_MS, AX
-    MOV CX, 587 ; Frecuencia de la nota
+    MOV CX, 659 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR DO#5 913 
-    MOV AX, 913
+    ; Instrucción: TOCAR RE#5 130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_342
     JMP __NS21_ERROR_VAL
@@ -4788,11 +4798,11 @@ __NS21_MIN_342:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_342:
     MOV __NS21_MS, AX
-    MOV CX, 554 ; Frecuencia de la nota
+    MOV CX, 622 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE#5 1174 
-    MOV AX, 1174
+    ; Instrucción: TOCAR RE5 130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_343
     JMP __NS21_ERROR_VAL
@@ -4802,11 +4812,11 @@ __NS21_MIN_343:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_343:
     MOV __NS21_MS, AX
-    MOV CX, 622 ; Frecuencia de la nota
+    MOV CX, 587 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA#3 1566 
-    MOV AX, 1566
+    ; Instrucción: TOCAR DO#5 913 
+    MOV AX, 913
     CMP AX, 1
     JGE __NS21_MIN_344
     JMP __NS21_ERROR_VAL
@@ -4816,11 +4826,11 @@ __NS21_MIN_344:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_344:
     MOV __NS21_MS, AX
-    MOV CX, 233 ; Frecuencia de la nota
+    MOV CX, 554 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA4 521 
-    MOV AX, 521
+    ; Instrucción: TOCAR RE#5 1174 
+    MOV AX, 1174
     CMP AX, 1
     JGE __NS21_MIN_345
     JMP __NS21_ERROR_VAL
@@ -4830,11 +4840,11 @@ __NS21_MIN_345:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_345:
     MOV __NS21_MS, AX
-    MOV CX, 349 ; Frecuencia de la nota
+    MOV CX, 622 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR MI4 1044 
-    MOV AX, 1044
+    ; Instrucción: TOCAR LA#3 1566 
+    MOV AX, 1566
     CMP AX, 1
     JGE __NS21_MIN_346
     JMP __NS21_ERROR_VAL
@@ -4844,11 +4854,11 @@ __NS21_MIN_346:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_346:
     MOV __NS21_MS, AX
-    MOV CX, 330 ; Frecuencia de la nota
+    MOV CX, 233 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE4 1043 
-    MOV AX, 1043
+    ; Instrucción: TOCAR FA4 521 
+    MOV AX, 521
     CMP AX, 1
     JGE __NS21_MIN_347
     JMP __NS21_ERROR_VAL
@@ -4858,11 +4868,11 @@ __NS21_MIN_347:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_347:
     MOV __NS21_MS, AX
-    MOV CX, 294 ; Frecuencia de la nota
+    MOV CX, 349 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA4 2087 
-    MOV AX, 2087
+    ; Instrucción: TOCAR MI4 1044 
+    MOV AX, 1044
     CMP AX, 1
     JGE __NS21_MIN_348
     JMP __NS21_ERROR_VAL
@@ -4872,11 +4882,11 @@ __NS21_MIN_348:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_348:
     MOV __NS21_MS, AX
-    MOV CX, 349 ; Frecuencia de la nota
+    MOV CX, 330 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: SILENCIO  2087 
-    MOV AX, 2087
+    ; Instrucción: TOCAR RE4 1043 
+    MOV AX, 1043
     CMP AX, 1
     JGE __NS21_MIN_349
     JMP __NS21_ERROR_VAL
@@ -4886,10 +4896,11 @@ __NS21_MIN_349:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_349:
     MOV __NS21_MS, AX
-    CALL RUTINA_SILENCIO
+    MOV CX, 294 ; Frecuencia de la nota
+    CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA#3 1565 
-    MOV AX, 1565
+    ; Instrucción: TOCAR FA4 2087 
+    MOV AX, 2087
     CMP AX, 1
     JGE __NS21_MIN_350
     JMP __NS21_ERROR_VAL
@@ -4899,11 +4910,11 @@ __NS21_MIN_350:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_350:
     MOV __NS21_MS, AX
-    MOV CX, 233 ; Frecuencia de la nota
+    MOV CX, 349 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA4 522 
-    MOV AX, 522
+    ; Instrucción: SILENCIO  2087 
+    MOV AX, 2087
     CMP AX, 1
     JGE __NS21_MIN_351
     JMP __NS21_ERROR_VAL
@@ -4913,11 +4924,10 @@ __NS21_MIN_351:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_351:
     MOV __NS21_MS, AX
-    MOV CX, 349 ; Frecuencia de la nota
-    CALL RUTINA_SONIDO
+    CALL RUTINA_SILENCIO
 
-    ; Instrucción: TOCAR MI4 1044 
-    MOV AX, 1044
+    ; Instrucción: TOCAR LA#3 1565 
+    MOV AX, 1565
     CMP AX, 1
     JGE __NS21_MIN_352
     JMP __NS21_ERROR_VAL
@@ -4927,11 +4937,11 @@ __NS21_MIN_352:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_352:
     MOV __NS21_MS, AX
-    MOV CX, 330 ; Frecuencia de la nota
+    MOV CX, 233 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE4 1043 
-    MOV AX, 1043
+    ; Instrucción: TOCAR FA4 522 
+    MOV AX, 522
     CMP AX, 1
     JGE __NS21_MIN_353
     JMP __NS21_ERROR_VAL
@@ -4941,11 +4951,11 @@ __NS21_MIN_353:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_353:
     MOV __NS21_MS, AX
-    MOV CX, 294 ; Frecuencia de la nota
+    MOV CX, 349 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE4 2087 
-    MOV AX, 2087
+    ; Instrucción: TOCAR MI4 1044 
+    MOV AX, 1044
     CMP AX, 1
     JGE __NS21_MIN_354
     JMP __NS21_ERROR_VAL
@@ -4955,11 +4965,11 @@ __NS21_MIN_354:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_354:
     MOV __NS21_MS, AX
-    MOV CX, 294 ; Frecuencia de la nota
+    MOV CX, 330 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: SILENCIO  2087 
-    MOV AX, 2087
+    ; Instrucción: TOCAR RE4 1043 
+    MOV AX, 1043
     CMP AX, 1
     JGE __NS21_MIN_355
     JMP __NS21_ERROR_VAL
@@ -4969,10 +4979,11 @@ __NS21_MIN_355:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_355:
     MOV __NS21_MS, AX
-    CALL RUTINA_SILENCIO
+    MOV CX, 294 ; Frecuencia de la nota
+    CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE4 131 
-    MOV AX, 131
+    ; Instrucción: TOCAR RE4 2087 
+    MOV AX, 2087
     CMP AX, 1
     JGE __NS21_MIN_356
     JMP __NS21_ERROR_VAL
@@ -4985,8 +4996,8 @@ __NS21_MAX_356:
     MOV CX, 294 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE4 130 
-    MOV AX, 130
+    ; Instrucción: SILENCIO  2087 
+    MOV AX, 2087
     CMP AX, 1
     JGE __NS21_MIN_357
     JMP __NS21_ERROR_VAL
@@ -4996,11 +5007,10 @@ __NS21_MIN_357:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_357:
     MOV __NS21_MS, AX
-    MOV CX, 294 ; Frecuencia de la nota
-    CALL RUTINA_SONIDO
+    CALL RUTINA_SILENCIO
 
-    ; Instrucción: TOCAR RE5 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR RE4 131 
+    MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_358
     JMP __NS21_ERROR_VAL
@@ -5010,11 +5020,11 @@ __NS21_MIN_358:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_358:
     MOV __NS21_MS, AX
-    MOV CX, 587 ; Frecuencia de la nota
+    MOV CX, 294 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA4 391 
-    MOV AX, 391
+    ; Instrucción: TOCAR RE4 130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_359
     JMP __NS21_ERROR_VAL
@@ -5024,10 +5034,10 @@ __NS21_MIN_359:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_359:
     MOV __NS21_MS, AX
-    MOV CX, 440 ; Frecuencia de la nota
+    MOV CX, 294 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL#4 261 
+    ; Instrucción: TOCAR RE5 261 
     MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_360
@@ -5038,11 +5048,11 @@ __NS21_MIN_360:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_360:
     MOV __NS21_MS, AX
-    MOV CX, 415 ; Frecuencia de la nota
+    MOV CX, 587 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL4 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR LA4 391 
+    MOV AX, 391
     CMP AX, 1
     JGE __NS21_MIN_361
     JMP __NS21_ERROR_VAL
@@ -5052,10 +5062,10 @@ __NS21_MIN_361:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_361:
     MOV __NS21_MS, AX
-    MOV CX, 392 ; Frecuencia de la nota
+    MOV CX, 440 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA4 261 
+    ; Instrucción: TOCAR SOL#4 261 
     MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_362
@@ -5066,11 +5076,11 @@ __NS21_MIN_362:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_362:
     MOV __NS21_MS, AX
-    MOV CX, 349 ; Frecuencia de la nota
+    MOV CX, 415 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE4 130 
-    MOV AX, 130
+    ; Instrucción: TOCAR SOL4 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_363
     JMP __NS21_ERROR_VAL
@@ -5080,11 +5090,11 @@ __NS21_MIN_363:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_363:
     MOV __NS21_MS, AX
-    MOV CX, 294 ; Frecuencia de la nota
+    MOV CX, 392 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA4 131 
-    MOV AX, 131
+    ; Instrucción: TOCAR FA4 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_364
     JMP __NS21_ERROR_VAL
@@ -5097,7 +5107,7 @@ __NS21_MAX_364:
     MOV CX, 349 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL4 130 
+    ; Instrucción: TOCAR RE4 130 
     MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_365
@@ -5108,11 +5118,11 @@ __NS21_MIN_365:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_365:
     MOV __NS21_MS, AX
-    MOV CX, 392 ; Frecuencia de la nota
+    MOV CX, 294 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR DO4 130 
-    MOV AX, 130
+    ; Instrucción: TOCAR FA4 131 
+    MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_366
     JMP __NS21_ERROR_VAL
@@ -5122,11 +5132,11 @@ __NS21_MIN_366:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_366:
     MOV __NS21_MS, AX
-    MOV CX, 262 ; Frecuencia de la nota
+    MOV CX, 349 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR DO4 131 
-    MOV AX, 131
+    ; Instrucción: TOCAR SOL4 130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_367
     JMP __NS21_ERROR_VAL
@@ -5136,11 +5146,11 @@ __NS21_MIN_367:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_367:
     MOV __NS21_MS, AX
-    MOV CX, 262 ; Frecuencia de la nota
+    MOV CX, 392 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE5 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR DO4 130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_368
     JMP __NS21_ERROR_VAL
@@ -5150,11 +5160,11 @@ __NS21_MIN_368:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_368:
     MOV __NS21_MS, AX
-    MOV CX, 587 ; Frecuencia de la nota
+    MOV CX, 262 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA4 391 
-    MOV AX, 391
+    ; Instrucción: TOCAR DO4 131 
+    MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_369
     JMP __NS21_ERROR_VAL
@@ -5164,10 +5174,10 @@ __NS21_MIN_369:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_369:
     MOV __NS21_MS, AX
-    MOV CX, 440 ; Frecuencia de la nota
+    MOV CX, 262 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL#4 261 
+    ; Instrucción: TOCAR RE5 261 
     MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_370
@@ -5178,11 +5188,11 @@ __NS21_MIN_370:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_370:
     MOV __NS21_MS, AX
-    MOV CX, 415 ; Frecuencia de la nota
+    MOV CX, 587 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL4 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR LA4 391 
+    MOV AX, 391
     CMP AX, 1
     JGE __NS21_MIN_371
     JMP __NS21_ERROR_VAL
@@ -5192,10 +5202,10 @@ __NS21_MIN_371:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_371:
     MOV __NS21_MS, AX
-    MOV CX, 392 ; Frecuencia de la nota
+    MOV CX, 440 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA4 261 
+    ; Instrucción: TOCAR SOL#4 261 
     MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_372
@@ -5206,11 +5216,11 @@ __NS21_MIN_372:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_372:
     MOV __NS21_MS, AX
-    MOV CX, 349 ; Frecuencia de la nota
+    MOV CX, 415 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE4 130 
-    MOV AX, 130
+    ; Instrucción: TOCAR SOL4 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_373
     JMP __NS21_ERROR_VAL
@@ -5220,11 +5230,11 @@ __NS21_MIN_373:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_373:
     MOV __NS21_MS, AX
-    MOV CX, 294 ; Frecuencia de la nota
+    MOV CX, 392 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA4 131 
-    MOV AX, 131
+    ; Instrucción: TOCAR FA4 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_374
     JMP __NS21_ERROR_VAL
@@ -5237,7 +5247,7 @@ __NS21_MAX_374:
     MOV CX, 349 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL4 130 
+    ; Instrucción: TOCAR RE4 130 
     MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_375
@@ -5248,11 +5258,11 @@ __NS21_MIN_375:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_375:
     MOV __NS21_MS, AX
-    MOV CX, 392 ; Frecuencia de la nota
+    MOV CX, 294 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SI3 130 
-    MOV AX, 130
+    ; Instrucción: TOCAR FA4 131 
+    MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_376
     JMP __NS21_ERROR_VAL
@@ -5262,11 +5272,11 @@ __NS21_MIN_376:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_376:
     MOV __NS21_MS, AX
-    MOV CX, 247 ; Frecuencia de la nota
+    MOV CX, 349 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SI3 131 
-    MOV AX, 131
+    ; Instrucción: TOCAR SOL4 130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_377
     JMP __NS21_ERROR_VAL
@@ -5276,11 +5286,11 @@ __NS21_MIN_377:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_377:
     MOV __NS21_MS, AX
-    MOV CX, 247 ; Frecuencia de la nota
+    MOV CX, 392 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE5 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR SI3 130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_378
     JMP __NS21_ERROR_VAL
@@ -5290,11 +5300,11 @@ __NS21_MIN_378:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_378:
     MOV __NS21_MS, AX
-    MOV CX, 587 ; Frecuencia de la nota
+    MOV CX, 247 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA4 391 
-    MOV AX, 391
+    ; Instrucción: TOCAR SI3 131 
+    MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_379
     JMP __NS21_ERROR_VAL
@@ -5304,10 +5314,10 @@ __NS21_MIN_379:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_379:
     MOV __NS21_MS, AX
-    MOV CX, 440 ; Frecuencia de la nota
+    MOV CX, 247 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL#4 261 
+    ; Instrucción: TOCAR RE5 261 
     MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_380
@@ -5318,11 +5328,11 @@ __NS21_MIN_380:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_380:
     MOV __NS21_MS, AX
-    MOV CX, 415 ; Frecuencia de la nota
+    MOV CX, 587 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL4 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR LA4 391 
+    MOV AX, 391
     CMP AX, 1
     JGE __NS21_MIN_381
     JMP __NS21_ERROR_VAL
@@ -5332,10 +5342,10 @@ __NS21_MIN_381:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_381:
     MOV __NS21_MS, AX
-    MOV CX, 392 ; Frecuencia de la nota
+    MOV CX, 440 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA4 261 
+    ; Instrucción: TOCAR SOL#4 261 
     MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_382
@@ -5346,11 +5356,11 @@ __NS21_MIN_382:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_382:
     MOV __NS21_MS, AX
-    MOV CX, 349 ; Frecuencia de la nota
+    MOV CX, 415 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE4 130 
-    MOV AX, 130
+    ; Instrucción: TOCAR SOL4 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_383
     JMP __NS21_ERROR_VAL
@@ -5360,11 +5370,11 @@ __NS21_MIN_383:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_383:
     MOV __NS21_MS, AX
-    MOV CX, 294 ; Frecuencia de la nota
+    MOV CX, 392 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA4 131 
-    MOV AX, 131
+    ; Instrucción: TOCAR FA4 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_384
     JMP __NS21_ERROR_VAL
@@ -5377,7 +5387,7 @@ __NS21_MAX_384:
     MOV CX, 349 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL4 130 
+    ; Instrucción: TOCAR RE4 130 
     MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_385
@@ -5388,11 +5398,11 @@ __NS21_MIN_385:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_385:
     MOV __NS21_MS, AX
-    MOV CX, 392 ; Frecuencia de la nota
+    MOV CX, 294 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SI3 130 
-    MOV AX, 130
+    ; Instrucción: TOCAR FA4 131 
+    MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_386
     JMP __NS21_ERROR_VAL
@@ -5402,11 +5412,11 @@ __NS21_MIN_386:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_386:
     MOV __NS21_MS, AX
-    MOV CX, 247 ; Frecuencia de la nota
+    MOV CX, 349 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SI3 131 
-    MOV AX, 131
+    ; Instrucción: TOCAR SOL4 130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_387
     JMP __NS21_ERROR_VAL
@@ -5416,11 +5426,11 @@ __NS21_MIN_387:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_387:
     MOV __NS21_MS, AX
-    MOV CX, 247 ; Frecuencia de la nota
+    MOV CX, 392 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE5 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR SI3 130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_388
     JMP __NS21_ERROR_VAL
@@ -5430,11 +5440,11 @@ __NS21_MIN_388:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_388:
     MOV __NS21_MS, AX
-    MOV CX, 587 ; Frecuencia de la nota
+    MOV CX, 247 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA4 391 
-    MOV AX, 391
+    ; Instrucción: TOCAR SI3 131 
+    MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_389
     JMP __NS21_ERROR_VAL
@@ -5444,10 +5454,10 @@ __NS21_MIN_389:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_389:
     MOV __NS21_MS, AX
-    MOV CX, 440 ; Frecuencia de la nota
+    MOV CX, 247 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL#4 261 
+    ; Instrucción: TOCAR RE5 261 
     MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_390
@@ -5458,11 +5468,11 @@ __NS21_MIN_390:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_390:
     MOV __NS21_MS, AX
-    MOV CX, 415 ; Frecuencia de la nota
+    MOV CX, 587 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL4 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR LA4 391 
+    MOV AX, 391
     CMP AX, 1
     JGE __NS21_MIN_391
     JMP __NS21_ERROR_VAL
@@ -5472,10 +5482,10 @@ __NS21_MIN_391:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_391:
     MOV __NS21_MS, AX
-    MOV CX, 392 ; Frecuencia de la nota
+    MOV CX, 440 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA4 261 
+    ; Instrucción: TOCAR SOL#4 261 
     MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_392
@@ -5486,11 +5496,11 @@ __NS21_MIN_392:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_392:
     MOV __NS21_MS, AX
-    MOV CX, 349 ; Frecuencia de la nota
+    MOV CX, 415 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE4 130 
-    MOV AX, 130
+    ; Instrucción: TOCAR SOL4 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_393
     JMP __NS21_ERROR_VAL
@@ -5500,11 +5510,11 @@ __NS21_MIN_393:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_393:
     MOV __NS21_MS, AX
-    MOV CX, 294 ; Frecuencia de la nota
+    MOV CX, 392 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA4 130 
-    MOV AX, 130
+    ; Instrucción: TOCAR FA4 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_394
     JMP __NS21_ERROR_VAL
@@ -5517,8 +5527,8 @@ __NS21_MAX_394:
     MOV CX, 349 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL4 131 
-    MOV AX, 131
+    ; Instrucción: TOCAR RE4 130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_395
     JMP __NS21_ERROR_VAL
@@ -5528,10 +5538,10 @@ __NS21_MIN_395:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_395:
     MOV __NS21_MS, AX
-    MOV CX, 392 ; Frecuencia de la nota
+    MOV CX, 294 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE4 130 
+    ; Instrucción: TOCAR FA4 130 
     MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_396
@@ -5542,10 +5552,10 @@ __NS21_MIN_396:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_396:
     MOV __NS21_MS, AX
-    MOV CX, 294 ; Frecuencia de la nota
+    MOV CX, 349 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE4 131 
+    ; Instrucción: TOCAR SOL4 131 
     MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_397
@@ -5556,11 +5566,11 @@ __NS21_MIN_397:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_397:
     MOV __NS21_MS, AX
-    MOV CX, 294 ; Frecuencia de la nota
+    MOV CX, 392 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE5 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR RE4 130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_398
     JMP __NS21_ERROR_VAL
@@ -5570,11 +5580,11 @@ __NS21_MIN_398:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_398:
     MOV __NS21_MS, AX
-    MOV CX, 587 ; Frecuencia de la nota
+    MOV CX, 294 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA4 391 
-    MOV AX, 391
+    ; Instrucción: TOCAR RE4 131 
+    MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_399
     JMP __NS21_ERROR_VAL
@@ -5584,10 +5594,10 @@ __NS21_MIN_399:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_399:
     MOV __NS21_MS, AX
-    MOV CX, 440 ; Frecuencia de la nota
+    MOV CX, 294 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL#4 261 
+    ; Instrucción: TOCAR RE5 261 
     MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_400
@@ -5598,11 +5608,11 @@ __NS21_MIN_400:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_400:
     MOV __NS21_MS, AX
-    MOV CX, 415 ; Frecuencia de la nota
+    MOV CX, 587 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL4 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR LA4 391 
+    MOV AX, 391
     CMP AX, 1
     JGE __NS21_MIN_401
     JMP __NS21_ERROR_VAL
@@ -5612,10 +5622,10 @@ __NS21_MIN_401:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_401:
     MOV __NS21_MS, AX
-    MOV CX, 392 ; Frecuencia de la nota
+    MOV CX, 440 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA4 261 
+    ; Instrucción: TOCAR SOL#4 261 
     MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_402
@@ -5626,11 +5636,11 @@ __NS21_MIN_402:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_402:
     MOV __NS21_MS, AX
-    MOV CX, 349 ; Frecuencia de la nota
+    MOV CX, 415 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE4 130 
-    MOV AX, 130
+    ; Instrucción: TOCAR SOL4 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_403
     JMP __NS21_ERROR_VAL
@@ -5640,11 +5650,11 @@ __NS21_MIN_403:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_403:
     MOV __NS21_MS, AX
-    MOV CX, 294 ; Frecuencia de la nota
+    MOV CX, 392 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA4 130 
-    MOV AX, 130
+    ; Instrucción: TOCAR FA4 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_404
     JMP __NS21_ERROR_VAL
@@ -5657,8 +5667,8 @@ __NS21_MAX_404:
     MOV CX, 349 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL4 131 
-    MOV AX, 131
+    ; Instrucción: TOCAR RE4 130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_405
     JMP __NS21_ERROR_VAL
@@ -5668,10 +5678,10 @@ __NS21_MIN_405:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_405:
     MOV __NS21_MS, AX
-    MOV CX, 392 ; Frecuencia de la nota
+    MOV CX, 294 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR DO4 130 
+    ; Instrucción: TOCAR FA4 130 
     MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_406
@@ -5682,10 +5692,10 @@ __NS21_MIN_406:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_406:
     MOV __NS21_MS, AX
-    MOV CX, 262 ; Frecuencia de la nota
+    MOV CX, 349 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR DO4 131 
+    ; Instrucción: TOCAR SOL4 131 
     MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_407
@@ -5696,11 +5706,11 @@ __NS21_MIN_407:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_407:
     MOV __NS21_MS, AX
-    MOV CX, 262 ; Frecuencia de la nota
+    MOV CX, 392 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE5 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR DO4 130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_408
     JMP __NS21_ERROR_VAL
@@ -5710,11 +5720,11 @@ __NS21_MIN_408:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_408:
     MOV __NS21_MS, AX
-    MOV CX, 587 ; Frecuencia de la nota
+    MOV CX, 262 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA4 391 
-    MOV AX, 391
+    ; Instrucción: TOCAR DO4 131 
+    MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_409
     JMP __NS21_ERROR_VAL
@@ -5724,10 +5734,10 @@ __NS21_MIN_409:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_409:
     MOV __NS21_MS, AX
-    MOV CX, 440 ; Frecuencia de la nota
+    MOV CX, 262 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL#4 261 
+    ; Instrucción: TOCAR RE5 261 
     MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_410
@@ -5738,11 +5748,11 @@ __NS21_MIN_410:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_410:
     MOV __NS21_MS, AX
-    MOV CX, 415 ; Frecuencia de la nota
+    MOV CX, 587 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL4 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR LA4 391 
+    MOV AX, 391
     CMP AX, 1
     JGE __NS21_MIN_411
     JMP __NS21_ERROR_VAL
@@ -5752,10 +5762,10 @@ __NS21_MIN_411:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_411:
     MOV __NS21_MS, AX
-    MOV CX, 392 ; Frecuencia de la nota
+    MOV CX, 440 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA4 261 
+    ; Instrucción: TOCAR SOL#4 261 
     MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_412
@@ -5766,11 +5776,11 @@ __NS21_MIN_412:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_412:
     MOV __NS21_MS, AX
-    MOV CX, 349 ; Frecuencia de la nota
+    MOV CX, 415 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE4 130 
-    MOV AX, 130
+    ; Instrucción: TOCAR SOL4 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_413
     JMP __NS21_ERROR_VAL
@@ -5780,11 +5790,11 @@ __NS21_MIN_413:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_413:
     MOV __NS21_MS, AX
-    MOV CX, 294 ; Frecuencia de la nota
+    MOV CX, 392 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA4 130 
-    MOV AX, 130
+    ; Instrucción: TOCAR FA4 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_414
     JMP __NS21_ERROR_VAL
@@ -5797,8 +5807,8 @@ __NS21_MAX_414:
     MOV CX, 349 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL4 131 
-    MOV AX, 131
+    ; Instrucción: TOCAR RE4 130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_415
     JMP __NS21_ERROR_VAL
@@ -5808,11 +5818,11 @@ __NS21_MIN_415:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_415:
     MOV __NS21_MS, AX
-    MOV CX, 392 ; Frecuencia de la nota
+    MOV CX, 294 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: SILENCIO  261 
-    MOV AX, 261
+    ; Instrucción: TOCAR FA4 130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_416
     JMP __NS21_ERROR_VAL
@@ -5822,10 +5832,11 @@ __NS21_MIN_416:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_416:
     MOV __NS21_MS, AX
-    CALL RUTINA_SILENCIO
+    MOV CX, 349 ; Frecuencia de la nota
+    CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA5 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR SOL4 131 
+    MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_417
     JMP __NS21_ERROR_VAL
@@ -5835,11 +5846,11 @@ __NS21_MIN_417:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_417:
     MOV __NS21_MS, AX
-    MOV CX, 698 ; Frecuencia de la nota
+    MOV CX, 392 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR MI5 130 
-    MOV AX, 130
+    ; Instrucción: SILENCIO  261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_418
     JMP __NS21_ERROR_VAL
@@ -5849,10 +5860,9 @@ __NS21_MIN_418:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_418:
     MOV __NS21_MS, AX
-    MOV CX, 659 ; Frecuencia de la nota
-    CALL RUTINA_SONIDO
+    CALL RUTINA_SILENCIO
 
-    ; Instrucción: SILENCIO  261 
+    ; Instrucción: TOCAR FA5 261 
     MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_419
@@ -5863,10 +5873,11 @@ __NS21_MIN_419:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_419:
     MOV __NS21_MS, AX
-    CALL RUTINA_SILENCIO
+    MOV CX, 698 ; Frecuencia de la nota
+    CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR DO5 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR MI5 130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_420
     JMP __NS21_ERROR_VAL
@@ -5876,11 +5887,11 @@ __NS21_MIN_420:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_420:
     MOV __NS21_MS, AX
-    MOV CX, 523 ; Frecuencia de la nota
+    MOV CX, 659 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR MI5 130 
-    MOV AX, 130
+    ; Instrucción: SILENCIO  261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_421
     JMP __NS21_ERROR_VAL
@@ -5890,11 +5901,10 @@ __NS21_MIN_421:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_421:
     MOV __NS21_MS, AX
-    MOV CX, 659 ; Frecuencia de la nota
-    CALL RUTINA_SONIDO
+    CALL RUTINA_SILENCIO
 
-    ; Instrucción: SILENCIO  131 
-    MOV AX, 131
+    ; Instrucción: TOCAR DO5 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_422
     JMP __NS21_ERROR_VAL
@@ -5904,10 +5914,11 @@ __NS21_MIN_422:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_422:
     MOV __NS21_MS, AX
-    CALL RUTINA_SILENCIO
+    MOV CX, 523 ; Frecuencia de la nota
+    CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE5 260 
-    MOV AX, 260
+    ; Instrucción: TOCAR MI5 130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_423
     JMP __NS21_ERROR_VAL
@@ -5917,10 +5928,10 @@ __NS21_MIN_423:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_423:
     MOV __NS21_MS, AX
-    MOV CX, 587 ; Frecuencia de la nota
+    MOV CX, 659 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA4 131 
+    ; Instrucción: SILENCIO  131 
     MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_424
@@ -5931,11 +5942,10 @@ __NS21_MIN_424:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_424:
     MOV __NS21_MS, AX
-    MOV CX, 440 ; Frecuencia de la nota
-    CALL RUTINA_SONIDO
+    CALL RUTINA_SILENCIO
 
-    ; Instrucción: TOCAR DO5 130 
-    MOV AX, 130
+    ; Instrucción: TOCAR RE5 260 
+    MOV AX, 260
     CMP AX, 1
     JGE __NS21_MIN_425
     JMP __NS21_ERROR_VAL
@@ -5945,10 +5955,10 @@ __NS21_MIN_425:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_425:
     MOV __NS21_MS, AX
-    MOV CX, 523 ; Frecuencia de la nota
+    MOV CX, 587 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE5 131 
+    ; Instrucción: TOCAR LA4 131 
     MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_426
@@ -5959,11 +5969,11 @@ __NS21_MIN_426:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_426:
     MOV __NS21_MS, AX
-    MOV CX, 587 ; Frecuencia de la nota
+    MOV CX, 440 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: SILENCIO  261 
-    MOV AX, 261
+    ; Instrucción: TOCAR DO5 130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_427
     JMP __NS21_ERROR_VAL
@@ -5973,10 +5983,11 @@ __NS21_MIN_427:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_427:
     MOV __NS21_MS, AX
-    CALL RUTINA_SILENCIO
+    MOV CX, 523 ; Frecuencia de la nota
+    CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA5 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR RE5 131 
+    MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_428
     JMP __NS21_ERROR_VAL
@@ -5986,11 +5997,11 @@ __NS21_MIN_428:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_428:
     MOV __NS21_MS, AX
-    MOV CX, 698 ; Frecuencia de la nota
+    MOV CX, 587 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR MI5 130 
-    MOV AX, 130
+    ; Instrucción: SILENCIO  261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_429
     JMP __NS21_ERROR_VAL
@@ -6000,10 +6011,9 @@ __NS21_MIN_429:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_429:
     MOV __NS21_MS, AX
-    MOV CX, 659 ; Frecuencia de la nota
-    CALL RUTINA_SONIDO
+    CALL RUTINA_SILENCIO
 
-    ; Instrucción: SILENCIO  261 
+    ; Instrucción: TOCAR FA5 261 
     MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_430
@@ -6014,10 +6024,11 @@ __NS21_MIN_430:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_430:
     MOV __NS21_MS, AX
-    CALL RUTINA_SILENCIO
+    MOV CX, 698 ; Frecuencia de la nota
+    CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR DO5 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR MI5 130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_431
     JMP __NS21_ERROR_VAL
@@ -6027,11 +6038,11 @@ __NS21_MIN_431:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_431:
     MOV __NS21_MS, AX
-    MOV CX, 523 ; Frecuencia de la nota
+    MOV CX, 659 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR MI5 130 
-    MOV AX, 130
+    ; Instrucción: SILENCIO  261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_432
     JMP __NS21_ERROR_VAL
@@ -6041,11 +6052,10 @@ __NS21_MIN_432:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_432:
     MOV __NS21_MS, AX
-    MOV CX, 659 ; Frecuencia de la nota
-    CALL RUTINA_SONIDO
+    CALL RUTINA_SILENCIO
 
-    ; Instrucción: SILENCIO  131 
-    MOV AX, 131
+    ; Instrucción: TOCAR DO5 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_433
     JMP __NS21_ERROR_VAL
@@ -6055,10 +6065,11 @@ __NS21_MIN_433:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_433:
     MOV __NS21_MS, AX
-    CALL RUTINA_SILENCIO
+    MOV CX, 523 ; Frecuencia de la nota
+    CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE5 260 
-    MOV AX, 260
+    ; Instrucción: TOCAR MI5 130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_434
     JMP __NS21_ERROR_VAL
@@ -6068,10 +6079,10 @@ __NS21_MIN_434:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_434:
     MOV __NS21_MS, AX
-    MOV CX, 587 ; Frecuencia de la nota
+    MOV CX, 659 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA4 131 
+    ; Instrucción: SILENCIO  131 
     MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_435
@@ -6082,11 +6093,10 @@ __NS21_MIN_435:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_435:
     MOV __NS21_MS, AX
-    MOV CX, 440 ; Frecuencia de la nota
-    CALL RUTINA_SONIDO
+    CALL RUTINA_SILENCIO
 
-    ; Instrucción: TOCAR DO5 130 
-    MOV AX, 130
+    ; Instrucción: TOCAR RE5 260 
+    MOV AX, 260
     CMP AX, 1
     JGE __NS21_MIN_436
     JMP __NS21_ERROR_VAL
@@ -6096,10 +6106,10 @@ __NS21_MIN_436:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_436:
     MOV __NS21_MS, AX
-    MOV CX, 523 ; Frecuencia de la nota
+    MOV CX, 587 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE5 131 
+    ; Instrucción: TOCAR LA4 131 
     MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_437
@@ -6110,11 +6120,11 @@ __NS21_MIN_437:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_437:
     MOV __NS21_MS, AX
-    MOV CX, 587 ; Frecuencia de la nota
+    MOV CX, 440 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA#4 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR DO5 130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_438
     JMP __NS21_ERROR_VAL
@@ -6124,11 +6134,11 @@ __NS21_MIN_438:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_438:
     MOV __NS21_MS, AX
-    MOV CX, 466 ; Frecuencia de la nota
+    MOV CX, 523 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA#4 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR RE5 131 
+    MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_439
     JMP __NS21_ERROR_VAL
@@ -6138,11 +6148,11 @@ __NS21_MIN_439:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_439:
     MOV __NS21_MS, AX
-    MOV CX, 466 ; Frecuencia de la nota
+    MOV CX, 587 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA#4 130 
-    MOV AX, 130
+    ; Instrucción: TOCAR LA#4 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_440
     JMP __NS21_ERROR_VAL
@@ -6169,8 +6179,8 @@ __NS21_MAX_441:
     MOV CX, 466 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA#4 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR LA#4 130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_442
     JMP __NS21_ERROR_VAL
@@ -6197,8 +6207,8 @@ __NS21_MAX_443:
     MOV CX, 466 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA#4 260 
-    MOV AX, 260
+    ; Instrucción: TOCAR LA#4 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_444
     JMP __NS21_ERROR_VAL
@@ -6211,8 +6221,8 @@ __NS21_MAX_444:
     MOV CX, 466 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA#4 131 
-    MOV AX, 131
+    ; Instrucción: TOCAR LA#4 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_445
     JMP __NS21_ERROR_VAL
@@ -6225,8 +6235,8 @@ __NS21_MAX_445:
     MOV CX, 466 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA#4 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR LA#4 260 
+    MOV AX, 260
     CMP AX, 1
     JGE __NS21_MIN_446
     JMP __NS21_ERROR_VAL
@@ -6239,8 +6249,8 @@ __NS21_MAX_446:
     MOV CX, 466 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR DO5 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR LA#4 131 
+    MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_447
     JMP __NS21_ERROR_VAL
@@ -6250,11 +6260,11 @@ __NS21_MIN_447:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_447:
     MOV __NS21_MS, AX
-    MOV CX, 523 ; Frecuencia de la nota
+    MOV CX, 466 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR DO5 260 
-    MOV AX, 260
+    ; Instrucción: TOCAR LA#4 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_448
     JMP __NS21_ERROR_VAL
@@ -6264,11 +6274,11 @@ __NS21_MIN_448:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_448:
     MOV __NS21_MS, AX
-    MOV CX, 523 ; Frecuencia de la nota
+    MOV CX, 466 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR DO5 131 
-    MOV AX, 131
+    ; Instrucción: TOCAR DO5 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_449
     JMP __NS21_ERROR_VAL
@@ -6281,8 +6291,8 @@ __NS21_MAX_449:
     MOV CX, 523 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR DO5 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR DO5 260 
+    MOV AX, 260
     CMP AX, 1
     JGE __NS21_MIN_450
     JMP __NS21_ERROR_VAL
@@ -6295,8 +6305,8 @@ __NS21_MAX_450:
     MOV CX, 523 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR DO5 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR DO5 131 
+    MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_451
     JMP __NS21_ERROR_VAL
@@ -6323,8 +6333,8 @@ __NS21_MAX_452:
     MOV CX, 523 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR DO5 260 
-    MOV AX, 260
+    ; Instrucción: TOCAR DO5 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_453
     JMP __NS21_ERROR_VAL
@@ -6337,8 +6347,8 @@ __NS21_MAX_453:
     MOV CX, 523 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR DO5 131 
-    MOV AX, 131
+    ; Instrucción: TOCAR DO5 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_454
     JMP __NS21_ERROR_VAL
@@ -6351,8 +6361,8 @@ __NS21_MAX_454:
     MOV CX, 523 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR DO5 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR DO5 260 
+    MOV AX, 260
     CMP AX, 1
     JGE __NS21_MIN_455
     JMP __NS21_ERROR_VAL
@@ -6365,8 +6375,8 @@ __NS21_MAX_455:
     MOV CX, 523 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE5 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR DO5 131 
+    MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_456
     JMP __NS21_ERROR_VAL
@@ -6376,11 +6386,11 @@ __NS21_MIN_456:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_456:
     MOV __NS21_MS, AX
-    MOV CX, 587 ; Frecuencia de la nota
+    MOV CX, 523 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE5 260 
-    MOV AX, 260
+    ; Instrucción: TOCAR DO5 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_457
     JMP __NS21_ERROR_VAL
@@ -6390,11 +6400,11 @@ __NS21_MIN_457:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_457:
     MOV __NS21_MS, AX
-    MOV CX, 587 ; Frecuencia de la nota
+    MOV CX, 523 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE5 131 
-    MOV AX, 131
+    ; Instrucción: TOCAR RE5 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_458
     JMP __NS21_ERROR_VAL
@@ -6407,8 +6417,8 @@ __NS21_MAX_458:
     MOV CX, 587 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE5 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR RE5 260 
+    MOV AX, 260
     CMP AX, 1
     JGE __NS21_MIN_459
     JMP __NS21_ERROR_VAL
@@ -6421,8 +6431,8 @@ __NS21_MAX_459:
     MOV CX, 587 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR DO#5 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR RE5 131 
+    MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_460
     JMP __NS21_ERROR_VAL
@@ -6432,11 +6442,11 @@ __NS21_MIN_460:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_460:
     MOV __NS21_MS, AX
-    MOV CX, 554 ; Frecuencia de la nota
+    MOV CX, 587 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR DO#5 260 
-    MOV AX, 260
+    ; Instrucción: TOCAR RE5 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_461
     JMP __NS21_ERROR_VAL
@@ -6446,7 +6456,7 @@ __NS21_MIN_461:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_461:
     MOV __NS21_MS, AX
-    MOV CX, 554 ; Frecuencia de la nota
+    MOV CX, 587 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
     ; Instrucción: TOCAR DO#5 261 
@@ -6463,8 +6473,8 @@ __NS21_MAX_462:
     MOV CX, 554 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR DO#5 131 
-    MOV AX, 131
+    ; Instrucción: TOCAR DO#5 260 
+    MOV AX, 260
     CMP AX, 1
     JGE __NS21_MIN_463
     JMP __NS21_ERROR_VAL
@@ -6491,8 +6501,8 @@ __NS21_MAX_464:
     MOV CX, 554 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR DO5 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR DO#5 131 
+    MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_465
     JMP __NS21_ERROR_VAL
@@ -6502,11 +6512,11 @@ __NS21_MIN_465:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_465:
     MOV __NS21_MS, AX
-    MOV CX, 523 ; Frecuencia de la nota
+    MOV CX, 554 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR DO5 260 
-    MOV AX, 260
+    ; Instrucción: TOCAR DO#5 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_466
     JMP __NS21_ERROR_VAL
@@ -6516,11 +6526,11 @@ __NS21_MIN_466:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_466:
     MOV __NS21_MS, AX
-    MOV CX, 523 ; Frecuencia de la nota
+    MOV CX, 554 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR DO5 131 
-    MOV AX, 131
+    ; Instrucción: TOCAR DO5 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_467
     JMP __NS21_ERROR_VAL
@@ -6533,8 +6543,8 @@ __NS21_MAX_467:
     MOV CX, 523 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR DO5 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR DO5 260 
+    MOV AX, 260
     CMP AX, 1
     JGE __NS21_MIN_468
     JMP __NS21_ERROR_VAL
@@ -6547,8 +6557,8 @@ __NS21_MAX_468:
     MOV CX, 523 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SI4 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR DO5 131 
+    MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_469
     JMP __NS21_ERROR_VAL
@@ -6558,11 +6568,11 @@ __NS21_MIN_469:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_469:
     MOV __NS21_MS, AX
-    MOV CX, 494 ; Frecuencia de la nota
+    MOV CX, 523 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SI4 260 
-    MOV AX, 260
+    ; Instrucción: TOCAR DO5 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_470
     JMP __NS21_ERROR_VAL
@@ -6572,7 +6582,7 @@ __NS21_MIN_470:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_470:
     MOV __NS21_MS, AX
-    MOV CX, 494 ; Frecuencia de la nota
+    MOV CX, 523 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
     ; Instrucción: TOCAR SI4 261 
@@ -6589,8 +6599,8 @@ __NS21_MAX_471:
     MOV CX, 494 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SI4 131 
-    MOV AX, 131
+    ; Instrucción: TOCAR SI4 260 
+    MOV AX, 260
     CMP AX, 1
     JGE __NS21_MIN_472
     JMP __NS21_ERROR_VAL
@@ -6617,8 +6627,8 @@ __NS21_MAX_473:
     MOV CX, 494 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA#4 260 
-    MOV AX, 260
+    ; Instrucción: TOCAR SI4 131 
+    MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_474
     JMP __NS21_ERROR_VAL
@@ -6628,10 +6638,10 @@ __NS21_MIN_474:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_474:
     MOV __NS21_MS, AX
-    MOV CX, 466 ; Frecuencia de la nota
+    MOV CX, 494 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA#4 261 
+    ; Instrucción: TOCAR SI4 261 
     MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_475
@@ -6642,11 +6652,11 @@ __NS21_MIN_475:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_475:
     MOV __NS21_MS, AX
-    MOV CX, 466 ; Frecuencia de la nota
+    MOV CX, 494 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA#4 131 
-    MOV AX, 131
+    ; Instrucción: TOCAR LA#4 260 
+    MOV AX, 260
     CMP AX, 1
     JGE __NS21_MIN_476
     JMP __NS21_ERROR_VAL
@@ -6673,8 +6683,8 @@ __NS21_MAX_477:
     MOV CX, 466 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA#4 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR LA#4 131 
+    MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_478
     JMP __NS21_ERROR_VAL
@@ -6687,8 +6697,8 @@ __NS21_MAX_478:
     MOV CX, 466 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA#4 260 
-    MOV AX, 260
+    ; Instrucción: TOCAR LA#4 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_479
     JMP __NS21_ERROR_VAL
@@ -6715,8 +6725,8 @@ __NS21_MAX_480:
     MOV CX, 466 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA#4 131 
-    MOV AX, 131
+    ; Instrucción: TOCAR LA#4 260 
+    MOV AX, 260
     CMP AX, 1
     JGE __NS21_MIN_481
     JMP __NS21_ERROR_VAL
@@ -6743,8 +6753,8 @@ __NS21_MAX_482:
     MOV CX, 466 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR DO5 260 
-    MOV AX, 260
+    ; Instrucción: TOCAR LA#4 131 
+    MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_483
     JMP __NS21_ERROR_VAL
@@ -6754,10 +6764,10 @@ __NS21_MIN_483:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_483:
     MOV __NS21_MS, AX
-    MOV CX, 523 ; Frecuencia de la nota
+    MOV CX, 466 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR DO5 261 
+    ; Instrucción: TOCAR LA#4 261 
     MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_484
@@ -6768,11 +6778,11 @@ __NS21_MIN_484:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_484:
     MOV __NS21_MS, AX
-    MOV CX, 523 ; Frecuencia de la nota
+    MOV CX, 466 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR DO5 131 
-    MOV AX, 131
+    ; Instrucción: TOCAR DO5 260 
+    MOV AX, 260
     CMP AX, 1
     JGE __NS21_MIN_485
     JMP __NS21_ERROR_VAL
@@ -6799,8 +6809,8 @@ __NS21_MAX_486:
     MOV CX, 523 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR DO5 260 
-    MOV AX, 260
+    ; Instrucción: TOCAR DO5 131 
+    MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_487
     JMP __NS21_ERROR_VAL
@@ -6827,8 +6837,8 @@ __NS21_MAX_488:
     MOV CX, 523 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR DO5 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR DO5 260 
+    MOV AX, 260
     CMP AX, 1
     JGE __NS21_MIN_489
     JMP __NS21_ERROR_VAL
@@ -6841,8 +6851,8 @@ __NS21_MAX_489:
     MOV CX, 523 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR DO5 131 
-    MOV AX, 131
+    ; Instrucción: TOCAR DO5 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_490
     JMP __NS21_ERROR_VAL
@@ -6869,8 +6879,8 @@ __NS21_MAX_491:
     MOV CX, 523 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE5 260 
-    MOV AX, 260
+    ; Instrucción: TOCAR DO5 131 
+    MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_492
     JMP __NS21_ERROR_VAL
@@ -6880,10 +6890,10 @@ __NS21_MIN_492:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_492:
     MOV __NS21_MS, AX
-    MOV CX, 587 ; Frecuencia de la nota
+    MOV CX, 523 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE5 261 
+    ; Instrucción: TOCAR DO5 261 
     MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_493
@@ -6894,11 +6904,11 @@ __NS21_MIN_493:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_493:
     MOV __NS21_MS, AX
-    MOV CX, 587 ; Frecuencia de la nota
+    MOV CX, 523 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE5 131 
-    MOV AX, 131
+    ; Instrucción: TOCAR RE5 260 
+    MOV AX, 260
     CMP AX, 1
     JGE __NS21_MIN_494
     JMP __NS21_ERROR_VAL
@@ -6925,8 +6935,8 @@ __NS21_MAX_495:
     MOV CX, 587 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE5 260 
-    MOV AX, 260
+    ; Instrucción: TOCAR RE5 131 
+    MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_496
     JMP __NS21_ERROR_VAL
@@ -6953,8 +6963,8 @@ __NS21_MAX_497:
     MOV CX, 587 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE5 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR RE5 260 
+    MOV AX, 260
     CMP AX, 1
     JGE __NS21_MIN_498
     JMP __NS21_ERROR_VAL
@@ -6967,8 +6977,8 @@ __NS21_MAX_498:
     MOV CX, 587 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE5 131 
-    MOV AX, 131
+    ; Instrucción: TOCAR RE5 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_499
     JMP __NS21_ERROR_VAL
@@ -6981,8 +6991,8 @@ __NS21_MAX_499:
     MOV CX, 587 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE5 260 
-    MOV AX, 260
+    ; Instrucción: TOCAR RE5 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_500
     JMP __NS21_ERROR_VAL
@@ -6995,8 +7005,8 @@ __NS21_MAX_500:
     MOV CX, 587 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE5 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR RE5 131 
+    MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_501
     JMP __NS21_ERROR_VAL
@@ -7009,8 +7019,8 @@ __NS21_MAX_501:
     MOV CX, 587 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE5 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR RE5 260 
+    MOV AX, 260
     CMP AX, 1
     JGE __NS21_MIN_502
     JMP __NS21_ERROR_VAL
@@ -7023,8 +7033,8 @@ __NS21_MAX_502:
     MOV CX, 587 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE5 131 
-    MOV AX, 131
+    ; Instrucción: TOCAR RE5 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_503
     JMP __NS21_ERROR_VAL
@@ -7051,8 +7061,8 @@ __NS21_MAX_504:
     MOV CX, 587 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE5 260 
-    MOV AX, 260
+    ; Instrucción: TOCAR RE5 131 
+    MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_505
     JMP __NS21_ERROR_VAL
@@ -7079,8 +7089,8 @@ __NS21_MAX_506:
     MOV CX, 587 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE5 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR RE5 260 
+    MOV AX, 260
     CMP AX, 1
     JGE __NS21_MIN_507
     JMP __NS21_ERROR_VAL
@@ -7093,8 +7103,8 @@ __NS21_MAX_507:
     MOV CX, 587 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE5 131 
-    MOV AX, 131
+    ; Instrucción: TOCAR RE5 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_508
     JMP __NS21_ERROR_VAL
@@ -7107,8 +7117,8 @@ __NS21_MAX_508:
     MOV CX, 587 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE5 260 
-    MOV AX, 260
+    ; Instrucción: TOCAR RE5 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_509
     JMP __NS21_ERROR_VAL
@@ -7121,8 +7131,8 @@ __NS21_MAX_509:
     MOV CX, 587 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA#4 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR RE5 131 
+    MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_510
     JMP __NS21_ERROR_VAL
@@ -7132,11 +7142,11 @@ __NS21_MIN_510:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_510:
     MOV __NS21_MS, AX
-    MOV CX, 466 ; Frecuencia de la nota
+    MOV CX, 587 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA#4 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR RE5 260 
+    MOV AX, 260
     CMP AX, 1
     JGE __NS21_MIN_511
     JMP __NS21_ERROR_VAL
@@ -7146,11 +7156,11 @@ __NS21_MIN_511:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_511:
     MOV __NS21_MS, AX
-    MOV CX, 466 ; Frecuencia de la nota
+    MOV CX, 587 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA#4 131 
-    MOV AX, 131
+    ; Instrucción: TOCAR LA#4 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_512
     JMP __NS21_ERROR_VAL
@@ -7163,8 +7173,8 @@ __NS21_MAX_512:
     MOV CX, 466 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA#4 260 
-    MOV AX, 260
+    ; Instrucción: TOCAR LA#4 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_513
     JMP __NS21_ERROR_VAL
@@ -7177,8 +7187,8 @@ __NS21_MAX_513:
     MOV CX, 466 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA#4 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR LA#4 131 
+    MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_514
     JMP __NS21_ERROR_VAL
@@ -7191,8 +7201,8 @@ __NS21_MAX_514:
     MOV CX, 466 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA#4 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR LA#4 260 
+    MOV AX, 260
     CMP AX, 1
     JGE __NS21_MIN_515
     JMP __NS21_ERROR_VAL
@@ -7219,8 +7229,8 @@ __NS21_MAX_516:
     MOV CX, 466 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA#4 131 
-    MOV AX, 131
+    ; Instrucción: TOCAR LA#4 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_517
     JMP __NS21_ERROR_VAL
@@ -7233,8 +7243,8 @@ __NS21_MAX_517:
     MOV CX, 466 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA#4 260 
-    MOV AX, 260
+    ; Instrucción: TOCAR LA#4 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_518
     JMP __NS21_ERROR_VAL
@@ -7247,8 +7257,8 @@ __NS21_MAX_518:
     MOV CX, 466 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR DO5 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR LA#4 131 
+    MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_519
     JMP __NS21_ERROR_VAL
@@ -7258,11 +7268,11 @@ __NS21_MIN_519:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_519:
     MOV __NS21_MS, AX
-    MOV CX, 523 ; Frecuencia de la nota
+    MOV CX, 466 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR DO5 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR LA#4 260 
+    MOV AX, 260
     CMP AX, 1
     JGE __NS21_MIN_520
     JMP __NS21_ERROR_VAL
@@ -7272,11 +7282,11 @@ __NS21_MIN_520:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_520:
     MOV __NS21_MS, AX
-    MOV CX, 523 ; Frecuencia de la nota
+    MOV CX, 466 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR DO5 131 
-    MOV AX, 131
+    ; Instrucción: TOCAR DO5 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_521
     JMP __NS21_ERROR_VAL
@@ -7289,8 +7299,8 @@ __NS21_MAX_521:
     MOV CX, 523 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR DO5 260 
-    MOV AX, 260
+    ; Instrucción: TOCAR DO5 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_522
     JMP __NS21_ERROR_VAL
@@ -7303,8 +7313,8 @@ __NS21_MAX_522:
     MOV CX, 523 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR DO5 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR DO5 131 
+    MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_523
     JMP __NS21_ERROR_VAL
@@ -7317,8 +7327,8 @@ __NS21_MAX_523:
     MOV CX, 523 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR DO5 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR DO5 260 
+    MOV AX, 260
     CMP AX, 1
     JGE __NS21_MIN_524
     JMP __NS21_ERROR_VAL
@@ -7345,8 +7355,8 @@ __NS21_MAX_525:
     MOV CX, 523 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR DO5 130 
-    MOV AX, 130
+    ; Instrucción: TOCAR DO5 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_526
     JMP __NS21_ERROR_VAL
@@ -7373,8 +7383,8 @@ __NS21_MAX_527:
     MOV CX, 523 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE5 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR DO5 130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_528
     JMP __NS21_ERROR_VAL
@@ -7384,10 +7394,10 @@ __NS21_MIN_528:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_528:
     MOV __NS21_MS, AX
-    MOV CX, 587 ; Frecuencia de la nota
+    MOV CX, 523 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE5 261 
+    ; Instrucción: TOCAR DO5 261 
     MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_529
@@ -7398,11 +7408,11 @@ __NS21_MIN_529:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_529:
     MOV __NS21_MS, AX
-    MOV CX, 587 ; Frecuencia de la nota
+    MOV CX, 523 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE5 131 
-    MOV AX, 131
+    ; Instrucción: TOCAR RE5 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_530
     JMP __NS21_ERROR_VAL
@@ -7415,8 +7425,8 @@ __NS21_MAX_530:
     MOV CX, 587 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE5 260 
-    MOV AX, 260
+    ; Instrucción: TOCAR RE5 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_531
     JMP __NS21_ERROR_VAL
@@ -7429,8 +7439,8 @@ __NS21_MAX_531:
     MOV CX, 587 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR DO#5 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR RE5 131 
+    MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_532
     JMP __NS21_ERROR_VAL
@@ -7440,11 +7450,11 @@ __NS21_MIN_532:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_532:
     MOV __NS21_MS, AX
-    MOV CX, 554 ; Frecuencia de la nota
+    MOV CX, 587 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR DO#5 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR RE5 260 
+    MOV AX, 260
     CMP AX, 1
     JGE __NS21_MIN_533
     JMP __NS21_ERROR_VAL
@@ -7454,7 +7464,7 @@ __NS21_MIN_533:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_533:
     MOV __NS21_MS, AX
-    MOV CX, 554 ; Frecuencia de la nota
+    MOV CX, 587 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
     ; Instrucción: TOCAR DO#5 261 
@@ -7471,8 +7481,8 @@ __NS21_MAX_534:
     MOV CX, 554 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR DO#5 130 
-    MOV AX, 130
+    ; Instrucción: TOCAR DO#5 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_535
     JMP __NS21_ERROR_VAL
@@ -7499,8 +7509,8 @@ __NS21_MAX_536:
     MOV CX, 554 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR DO5 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR DO#5 130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_537
     JMP __NS21_ERROR_VAL
@@ -7510,10 +7520,10 @@ __NS21_MIN_537:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_537:
     MOV __NS21_MS, AX
-    MOV CX, 523 ; Frecuencia de la nota
+    MOV CX, 554 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR DO5 261 
+    ; Instrucción: TOCAR DO#5 261 
     MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_538
@@ -7524,11 +7534,11 @@ __NS21_MIN_538:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_538:
     MOV __NS21_MS, AX
-    MOV CX, 523 ; Frecuencia de la nota
+    MOV CX, 554 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR DO5 130 
-    MOV AX, 130
+    ; Instrucción: TOCAR DO5 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_539
     JMP __NS21_ERROR_VAL
@@ -7555,8 +7565,8 @@ __NS21_MAX_540:
     MOV CX, 523 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SI4 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR DO5 130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_541
     JMP __NS21_ERROR_VAL
@@ -7566,10 +7576,10 @@ __NS21_MIN_541:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_541:
     MOV __NS21_MS, AX
-    MOV CX, 494 ; Frecuencia de la nota
+    MOV CX, 523 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SI4 261 
+    ; Instrucción: TOCAR DO5 261 
     MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_542
@@ -7580,7 +7590,7 @@ __NS21_MIN_542:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_542:
     MOV __NS21_MS, AX
-    MOV CX, 494 ; Frecuencia de la nota
+    MOV CX, 523 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
     ; Instrucción: TOCAR SI4 261 
@@ -7597,8 +7607,8 @@ __NS21_MAX_543:
     MOV CX, 494 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SI4 130 
-    MOV AX, 130
+    ; Instrucción: TOCAR SI4 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_544
     JMP __NS21_ERROR_VAL
@@ -7625,8 +7635,8 @@ __NS21_MAX_545:
     MOV CX, 494 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA#4 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR SI4 130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_546
     JMP __NS21_ERROR_VAL
@@ -7636,10 +7646,10 @@ __NS21_MIN_546:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_546:
     MOV __NS21_MS, AX
-    MOV CX, 466 ; Frecuencia de la nota
+    MOV CX, 494 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA#4 261 
+    ; Instrucción: TOCAR SI4 261 
     MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_547
@@ -7650,11 +7660,11 @@ __NS21_MIN_547:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_547:
     MOV __NS21_MS, AX
-    MOV CX, 466 ; Frecuencia de la nota
+    MOV CX, 494 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA#4 130 
-    MOV AX, 130
+    ; Instrucción: TOCAR LA#4 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_548
     JMP __NS21_ERROR_VAL
@@ -7681,8 +7691,8 @@ __NS21_MAX_549:
     MOV CX, 466 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA#4 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR LA#4 130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_550
     JMP __NS21_ERROR_VAL
@@ -7723,8 +7733,8 @@ __NS21_MAX_552:
     MOV CX, 466 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA#4 130 
-    MOV AX, 130
+    ; Instrucción: TOCAR LA#4 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_553
     JMP __NS21_ERROR_VAL
@@ -7751,8 +7761,8 @@ __NS21_MAX_554:
     MOV CX, 466 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR DO5 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR LA#4 130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_555
     JMP __NS21_ERROR_VAL
@@ -7762,10 +7772,10 @@ __NS21_MIN_555:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_555:
     MOV __NS21_MS, AX
-    MOV CX, 523 ; Frecuencia de la nota
+    MOV CX, 466 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR DO5 261 
+    ; Instrucción: TOCAR LA#4 261 
     MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_556
@@ -7776,11 +7786,11 @@ __NS21_MIN_556:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_556:
     MOV __NS21_MS, AX
-    MOV CX, 523 ; Frecuencia de la nota
+    MOV CX, 466 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR DO5 130 
-    MOV AX, 130
+    ; Instrucción: TOCAR DO5 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_557
     JMP __NS21_ERROR_VAL
@@ -7807,8 +7817,8 @@ __NS21_MAX_558:
     MOV CX, 523 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR DO5 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR DO5 130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_559
     JMP __NS21_ERROR_VAL
@@ -7849,8 +7859,8 @@ __NS21_MAX_561:
     MOV CX, 523 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR DO5 130 
-    MOV AX, 130
+    ; Instrucción: TOCAR DO5 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_562
     JMP __NS21_ERROR_VAL
@@ -7877,8 +7887,8 @@ __NS21_MAX_563:
     MOV CX, 523 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE4 131 
-    MOV AX, 131
+    ; Instrucción: TOCAR DO5 130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_564
     JMP __NS21_ERROR_VAL
@@ -7888,11 +7898,11 @@ __NS21_MIN_564:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_564:
     MOV __NS21_MS, AX
-    MOV CX, 294 ; Frecuencia de la nota
+    MOV CX, 523 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE4 130 
-    MOV AX, 130
+    ; Instrucción: TOCAR DO5 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_565
     JMP __NS21_ERROR_VAL
@@ -7902,11 +7912,11 @@ __NS21_MIN_565:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_565:
     MOV __NS21_MS, AX
-    MOV CX, 294 ; Frecuencia de la nota
+    MOV CX, 523 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE5 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR RE4 131 
+    MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_566
     JMP __NS21_ERROR_VAL
@@ -7916,11 +7926,11 @@ __NS21_MIN_566:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_566:
     MOV __NS21_MS, AX
-    MOV CX, 587 ; Frecuencia de la nota
+    MOV CX, 294 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA4 391 
-    MOV AX, 391
+    ; Instrucción: TOCAR RE4 130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_567
     JMP __NS21_ERROR_VAL
@@ -7930,10 +7940,10 @@ __NS21_MIN_567:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_567:
     MOV __NS21_MS, AX
-    MOV CX, 440 ; Frecuencia de la nota
+    MOV CX, 294 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL#4 261 
+    ; Instrucción: TOCAR RE5 261 
     MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_568
@@ -7944,11 +7954,11 @@ __NS21_MIN_568:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_568:
     MOV __NS21_MS, AX
-    MOV CX, 415 ; Frecuencia de la nota
+    MOV CX, 587 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL4 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR LA4 391 
+    MOV AX, 391
     CMP AX, 1
     JGE __NS21_MIN_569
     JMP __NS21_ERROR_VAL
@@ -7958,10 +7968,10 @@ __NS21_MIN_569:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_569:
     MOV __NS21_MS, AX
-    MOV CX, 392 ; Frecuencia de la nota
+    MOV CX, 440 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA4 261 
+    ; Instrucción: TOCAR SOL#4 261 
     MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_570
@@ -7972,11 +7982,11 @@ __NS21_MIN_570:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_570:
     MOV __NS21_MS, AX
-    MOV CX, 349 ; Frecuencia de la nota
+    MOV CX, 415 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE4 130 
-    MOV AX, 130
+    ; Instrucción: TOCAR SOL4 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_571
     JMP __NS21_ERROR_VAL
@@ -7986,11 +7996,11 @@ __NS21_MIN_571:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_571:
     MOV __NS21_MS, AX
-    MOV CX, 294 ; Frecuencia de la nota
+    MOV CX, 392 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA4 131 
-    MOV AX, 131
+    ; Instrucción: TOCAR FA4 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_572
     JMP __NS21_ERROR_VAL
@@ -8003,7 +8013,7 @@ __NS21_MAX_572:
     MOV CX, 349 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL4 130 
+    ; Instrucción: TOCAR RE4 130 
     MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_573
@@ -8014,10 +8024,10 @@ __NS21_MIN_573:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_573:
     MOV __NS21_MS, AX
-    MOV CX, 392 ; Frecuencia de la nota
+    MOV CX, 294 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE4 131 
+    ; Instrucción: TOCAR FA4 131 
     MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_574
@@ -8028,10 +8038,10 @@ __NS21_MIN_574:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_574:
     MOV __NS21_MS, AX
-    MOV CX, 294 ; Frecuencia de la nota
+    MOV CX, 349 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE4 130 
+    ; Instrucción: TOCAR SOL4 130 
     MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_575
@@ -8042,11 +8052,11 @@ __NS21_MIN_575:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_575:
     MOV __NS21_MS, AX
-    MOV CX, 294 ; Frecuencia de la nota
+    MOV CX, 392 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE5 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR RE4 131 
+    MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_576
     JMP __NS21_ERROR_VAL
@@ -8056,11 +8066,11 @@ __NS21_MIN_576:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_576:
     MOV __NS21_MS, AX
-    MOV CX, 587 ; Frecuencia de la nota
+    MOV CX, 294 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA4 391 
-    MOV AX, 391
+    ; Instrucción: TOCAR RE4 130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_577
     JMP __NS21_ERROR_VAL
@@ -8070,10 +8080,10 @@ __NS21_MIN_577:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_577:
     MOV __NS21_MS, AX
-    MOV CX, 440 ; Frecuencia de la nota
+    MOV CX, 294 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL#4 261 
+    ; Instrucción: TOCAR RE5 261 
     MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_578
@@ -8084,11 +8094,11 @@ __NS21_MIN_578:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_578:
     MOV __NS21_MS, AX
-    MOV CX, 415 ; Frecuencia de la nota
+    MOV CX, 587 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL4 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR LA4 391 
+    MOV AX, 391
     CMP AX, 1
     JGE __NS21_MIN_579
     JMP __NS21_ERROR_VAL
@@ -8098,10 +8108,10 @@ __NS21_MIN_579:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_579:
     MOV __NS21_MS, AX
-    MOV CX, 392 ; Frecuencia de la nota
+    MOV CX, 440 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA4 261 
+    ; Instrucción: TOCAR SOL#4 261 
     MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_580
@@ -8112,11 +8122,11 @@ __NS21_MIN_580:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_580:
     MOV __NS21_MS, AX
-    MOV CX, 349 ; Frecuencia de la nota
+    MOV CX, 415 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE4 130 
-    MOV AX, 130
+    ; Instrucción: TOCAR SOL4 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_581
     JMP __NS21_ERROR_VAL
@@ -8126,11 +8136,11 @@ __NS21_MIN_581:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_581:
     MOV __NS21_MS, AX
-    MOV CX, 294 ; Frecuencia de la nota
+    MOV CX, 392 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA4 131 
-    MOV AX, 131
+    ; Instrucción: TOCAR FA4 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_582
     JMP __NS21_ERROR_VAL
@@ -8143,7 +8153,7 @@ __NS21_MAX_582:
     MOV CX, 349 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL4 130 
+    ; Instrucción: TOCAR RE4 130 
     MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_583
@@ -8154,10 +8164,10 @@ __NS21_MIN_583:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_583:
     MOV __NS21_MS, AX
-    MOV CX, 392 ; Frecuencia de la nota
+    MOV CX, 294 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA#3 131 
+    ; Instrucción: TOCAR FA4 131 
     MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_584
@@ -8168,10 +8178,10 @@ __NS21_MIN_584:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_584:
     MOV __NS21_MS, AX
-    MOV CX, 233 ; Frecuencia de la nota
+    MOV CX, 349 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA#3 130 
+    ; Instrucción: TOCAR SOL4 130 
     MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_585
@@ -8182,11 +8192,11 @@ __NS21_MIN_585:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_585:
     MOV __NS21_MS, AX
-    MOV CX, 233 ; Frecuencia de la nota
+    MOV CX, 392 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE5 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR LA#3 131 
+    MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_586
     JMP __NS21_ERROR_VAL
@@ -8196,11 +8206,11 @@ __NS21_MIN_586:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_586:
     MOV __NS21_MS, AX
-    MOV CX, 587 ; Frecuencia de la nota
+    MOV CX, 233 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA4 391 
-    MOV AX, 391
+    ; Instrucción: TOCAR LA#3 130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_587
     JMP __NS21_ERROR_VAL
@@ -8210,10 +8220,10 @@ __NS21_MIN_587:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_587:
     MOV __NS21_MS, AX
-    MOV CX, 440 ; Frecuencia de la nota
+    MOV CX, 233 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL#4 261 
+    ; Instrucción: TOCAR RE5 261 
     MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_588
@@ -8224,11 +8234,11 @@ __NS21_MIN_588:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_588:
     MOV __NS21_MS, AX
-    MOV CX, 415 ; Frecuencia de la nota
+    MOV CX, 587 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL4 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR LA4 391 
+    MOV AX, 391
     CMP AX, 1
     JGE __NS21_MIN_589
     JMP __NS21_ERROR_VAL
@@ -8238,10 +8248,10 @@ __NS21_MIN_589:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_589:
     MOV __NS21_MS, AX
-    MOV CX, 392 ; Frecuencia de la nota
+    MOV CX, 440 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA4 261 
+    ; Instrucción: TOCAR SOL#4 261 
     MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_590
@@ -8252,11 +8262,11 @@ __NS21_MIN_590:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_590:
     MOV __NS21_MS, AX
-    MOV CX, 349 ; Frecuencia de la nota
+    MOV CX, 415 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE4 130 
-    MOV AX, 130
+    ; Instrucción: TOCAR SOL4 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_591
     JMP __NS21_ERROR_VAL
@@ -8266,11 +8276,11 @@ __NS21_MIN_591:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_591:
     MOV __NS21_MS, AX
-    MOV CX, 294 ; Frecuencia de la nota
+    MOV CX, 392 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA4 131 
-    MOV AX, 131
+    ; Instrucción: TOCAR FA4 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_592
     JMP __NS21_ERROR_VAL
@@ -8283,7 +8293,7 @@ __NS21_MAX_592:
     MOV CX, 349 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL4 130 
+    ; Instrucción: TOCAR RE4 130 
     MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_593
@@ -8294,10 +8304,10 @@ __NS21_MIN_593:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_593:
     MOV __NS21_MS, AX
-    MOV CX, 392 ; Frecuencia de la nota
+    MOV CX, 294 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR DO4 131 
+    ; Instrucción: TOCAR FA4 131 
     MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_594
@@ -8308,10 +8318,10 @@ __NS21_MIN_594:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_594:
     MOV __NS21_MS, AX
-    MOV CX, 262 ; Frecuencia de la nota
+    MOV CX, 349 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR DO4 130 
+    ; Instrucción: TOCAR SOL4 130 
     MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_595
@@ -8322,11 +8332,11 @@ __NS21_MIN_595:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_595:
     MOV __NS21_MS, AX
-    MOV CX, 262 ; Frecuencia de la nota
+    MOV CX, 392 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE5 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR DO4 131 
+    MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_596
     JMP __NS21_ERROR_VAL
@@ -8336,11 +8346,11 @@ __NS21_MIN_596:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_596:
     MOV __NS21_MS, AX
-    MOV CX, 587 ; Frecuencia de la nota
+    MOV CX, 262 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA4 391 
-    MOV AX, 391
+    ; Instrucción: TOCAR DO4 130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_597
     JMP __NS21_ERROR_VAL
@@ -8350,10 +8360,10 @@ __NS21_MIN_597:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_597:
     MOV __NS21_MS, AX
-    MOV CX, 440 ; Frecuencia de la nota
+    MOV CX, 262 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL#4 261 
+    ; Instrucción: TOCAR RE5 261 
     MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_598
@@ -8364,11 +8374,11 @@ __NS21_MIN_598:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_598:
     MOV __NS21_MS, AX
-    MOV CX, 415 ; Frecuencia de la nota
+    MOV CX, 587 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL4 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR LA4 391 
+    MOV AX, 391
     CMP AX, 1
     JGE __NS21_MIN_599
     JMP __NS21_ERROR_VAL
@@ -8378,10 +8388,10 @@ __NS21_MIN_599:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_599:
     MOV __NS21_MS, AX
-    MOV CX, 392 ; Frecuencia de la nota
+    MOV CX, 440 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA4 261 
+    ; Instrucción: TOCAR SOL#4 261 
     MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_600
@@ -8392,11 +8402,11 @@ __NS21_MIN_600:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_600:
     MOV __NS21_MS, AX
-    MOV CX, 349 ; Frecuencia de la nota
+    MOV CX, 415 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE4 130 
-    MOV AX, 130
+    ; Instrucción: TOCAR SOL4 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_601
     JMP __NS21_ERROR_VAL
@@ -8406,11 +8416,11 @@ __NS21_MIN_601:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_601:
     MOV __NS21_MS, AX
-    MOV CX, 294 ; Frecuencia de la nota
+    MOV CX, 392 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA4 131 
-    MOV AX, 131
+    ; Instrucción: TOCAR FA4 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_602
     JMP __NS21_ERROR_VAL
@@ -8423,7 +8433,7 @@ __NS21_MAX_602:
     MOV CX, 349 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL4 130 
+    ; Instrucción: TOCAR RE4 130 
     MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_603
@@ -8434,11 +8444,11 @@ __NS21_MIN_603:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_603:
     MOV __NS21_MS, AX
-    MOV CX, 392 ; Frecuencia de la nota
+    MOV CX, 294 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE4 130 
-    MOV AX, 130
+    ; Instrucción: TOCAR FA4 131 
+    MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_604
     JMP __NS21_ERROR_VAL
@@ -8448,11 +8458,11 @@ __NS21_MIN_604:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_604:
     MOV __NS21_MS, AX
-    MOV CX, 294 ; Frecuencia de la nota
+    MOV CX, 349 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE4 131 
-    MOV AX, 131
+    ; Instrucción: TOCAR SOL4 130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_605
     JMP __NS21_ERROR_VAL
@@ -8462,11 +8472,11 @@ __NS21_MIN_605:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_605:
     MOV __NS21_MS, AX
-    MOV CX, 294 ; Frecuencia de la nota
+    MOV CX, 392 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE5 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR RE4 130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_606
     JMP __NS21_ERROR_VAL
@@ -8476,11 +8486,11 @@ __NS21_MIN_606:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_606:
     MOV __NS21_MS, AX
-    MOV CX, 587 ; Frecuencia de la nota
+    MOV CX, 294 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA4 391 
-    MOV AX, 391
+    ; Instrucción: TOCAR RE4 131 
+    MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_607
     JMP __NS21_ERROR_VAL
@@ -8490,10 +8500,10 @@ __NS21_MIN_607:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_607:
     MOV __NS21_MS, AX
-    MOV CX, 440 ; Frecuencia de la nota
+    MOV CX, 294 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL#4 261 
+    ; Instrucción: TOCAR RE5 261 
     MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_608
@@ -8504,11 +8514,11 @@ __NS21_MIN_608:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_608:
     MOV __NS21_MS, AX
-    MOV CX, 415 ; Frecuencia de la nota
+    MOV CX, 587 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL4 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR LA4 391 
+    MOV AX, 391
     CMP AX, 1
     JGE __NS21_MIN_609
     JMP __NS21_ERROR_VAL
@@ -8518,10 +8528,10 @@ __NS21_MIN_609:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_609:
     MOV __NS21_MS, AX
-    MOV CX, 392 ; Frecuencia de la nota
+    MOV CX, 440 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA4 261 
+    ; Instrucción: TOCAR SOL#4 261 
     MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_610
@@ -8532,11 +8542,11 @@ __NS21_MIN_610:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_610:
     MOV __NS21_MS, AX
-    MOV CX, 349 ; Frecuencia de la nota
+    MOV CX, 415 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE4 130 
-    MOV AX, 130
+    ; Instrucción: TOCAR SOL4 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_611
     JMP __NS21_ERROR_VAL
@@ -8546,11 +8556,11 @@ __NS21_MIN_611:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_611:
     MOV __NS21_MS, AX
-    MOV CX, 294 ; Frecuencia de la nota
+    MOV CX, 392 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA4 131 
-    MOV AX, 131
+    ; Instrucción: TOCAR FA4 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_612
     JMP __NS21_ERROR_VAL
@@ -8563,7 +8573,7 @@ __NS21_MAX_612:
     MOV CX, 349 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL4 130 
+    ; Instrucción: TOCAR RE4 130 
     MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_613
@@ -8574,11 +8584,11 @@ __NS21_MIN_613:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_613:
     MOV __NS21_MS, AX
-    MOV CX, 392 ; Frecuencia de la nota
+    MOV CX, 294 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE4 130 
-    MOV AX, 130
+    ; Instrucción: TOCAR FA4 131 
+    MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_614
     JMP __NS21_ERROR_VAL
@@ -8588,11 +8598,11 @@ __NS21_MIN_614:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_614:
     MOV __NS21_MS, AX
-    MOV CX, 294 ; Frecuencia de la nota
+    MOV CX, 349 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE4 131 
-    MOV AX, 131
+    ; Instrucción: TOCAR SOL4 130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_615
     JMP __NS21_ERROR_VAL
@@ -8602,11 +8612,11 @@ __NS21_MIN_615:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_615:
     MOV __NS21_MS, AX
-    MOV CX, 294 ; Frecuencia de la nota
+    MOV CX, 392 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE5 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR RE4 130 
+    MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_616
     JMP __NS21_ERROR_VAL
@@ -8616,11 +8626,11 @@ __NS21_MIN_616:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_616:
     MOV __NS21_MS, AX
-    MOV CX, 587 ; Frecuencia de la nota
+    MOV CX, 294 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR LA4 391 
-    MOV AX, 391
+    ; Instrucción: TOCAR RE4 131 
+    MOV AX, 131
     CMP AX, 1
     JGE __NS21_MIN_617
     JMP __NS21_ERROR_VAL
@@ -8630,10 +8640,10 @@ __NS21_MIN_617:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_617:
     MOV __NS21_MS, AX
-    MOV CX, 440 ; Frecuencia de la nota
+    MOV CX, 294 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL#4 261 
+    ; Instrucción: TOCAR RE5 261 
     MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_618
@@ -8644,11 +8654,11 @@ __NS21_MIN_618:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_618:
     MOV __NS21_MS, AX
-    MOV CX, 415 ; Frecuencia de la nota
+    MOV CX, 587 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL4 261 
-    MOV AX, 261
+    ; Instrucción: TOCAR LA4 391 
+    MOV AX, 391
     CMP AX, 1
     JGE __NS21_MIN_619
     JMP __NS21_ERROR_VAL
@@ -8658,10 +8668,10 @@ __NS21_MIN_619:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_619:
     MOV __NS21_MS, AX
-    MOV CX, 392 ; Frecuencia de la nota
+    MOV CX, 440 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA4 261 
+    ; Instrucción: TOCAR SOL#4 261 
     MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_620
@@ -8672,11 +8682,11 @@ __NS21_MIN_620:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_620:
     MOV __NS21_MS, AX
-    MOV CX, 349 ; Frecuencia de la nota
+    MOV CX, 415 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR RE4 130 
-    MOV AX, 130
+    ; Instrucción: TOCAR SOL4 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_621
     JMP __NS21_ERROR_VAL
@@ -8686,11 +8696,11 @@ __NS21_MIN_621:
     JMP __NS21_ERROR_VAL
 __NS21_MAX_621:
     MOV __NS21_MS, AX
-    MOV CX, 294 ; Frecuencia de la nota
+    MOV CX, 392 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR FA4 131 
-    MOV AX, 131
+    ; Instrucción: TOCAR FA4 261 
+    MOV AX, 261
     CMP AX, 1
     JGE __NS21_MIN_622
     JMP __NS21_ERROR_VAL
@@ -8703,7 +8713,7 @@ __NS21_MAX_622:
     MOV CX, 349 ; Frecuencia de la nota
     CALL RUTINA_SONIDO
 
-    ; Instrucción: TOCAR SOL4 130 
+    ; Instrucción: TOCAR RE4 130 
     MOV AX, 130
     CMP AX, 1
     JGE __NS21_MIN_623
@@ -8713,6 +8723,34 @@ __NS21_MIN_623:
     JLE __NS21_MAX_623
     JMP __NS21_ERROR_VAL
 __NS21_MAX_623:
+    MOV __NS21_MS, AX
+    MOV CX, 294 ; Frecuencia de la nota
+    CALL RUTINA_SONIDO
+
+    ; Instrucción: TOCAR FA4 131 
+    MOV AX, 131
+    CMP AX, 1
+    JGE __NS21_MIN_624
+    JMP __NS21_ERROR_VAL
+__NS21_MIN_624:
+    CMP AX, 30000
+    JLE __NS21_MAX_624
+    JMP __NS21_ERROR_VAL
+__NS21_MAX_624:
+    MOV __NS21_MS, AX
+    MOV CX, 349 ; Frecuencia de la nota
+    CALL RUTINA_SONIDO
+
+    ; Instrucción: TOCAR SOL4 130 
+    MOV AX, 130
+    CMP AX, 1
+    JGE __NS21_MIN_625
+    JMP __NS21_ERROR_VAL
+__NS21_MIN_625:
+    CMP AX, 30000
+    JLE __NS21_MAX_625
+    JMP __NS21_ERROR_VAL
+__NS21_MAX_625:
     MOV __NS21_MS, AX
     MOV CX, 392 ; Frecuencia de la nota
     CALL RUTINA_SONIDO

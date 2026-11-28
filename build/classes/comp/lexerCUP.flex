@@ -109,7 +109,8 @@ NOTE_REGEX = (DO|RE|MI|FA|SOL|LA|SI)(\#|b)?[1-8]?
 "true"       { return symbol(sym.KW_TRUE, yytext()); }
 "false"      { return symbol(sym.KW_FALSE, yytext()); }
 
-/* Identificadores: las figuras de 2.1 son constantes contextuales resueltas en CUP,
+/* Identificadores: pista/instrumento (2.2) se resuelven por contexto en CUP.
+   Las figuras de 2.1 son constantes contextuales resueltas en CUP,
    no palabras globalmente reservadas (compatibilidad con variables anteriores). */
 {ID} { return symbol(sym.Identificador, yytext()); }
 

@@ -1,4 +1,4 @@
-# NotaScript 2.1
+# NotaScript 2.2
 
 Compilador musical en Java Swing, JFlex y Java CUP. La modernización mantiene el motor del compilador y los archivos `.ns`, `archivo.txt` y `NotaScript_Output.asm`.
 
@@ -18,7 +18,91 @@ Distribuir `out/comp.jar` **junto con** `out/lib/`. Ejecutar desde una carpeta c
 
 En NetBeans, abrir el proyecto existente y usar **Limpiar y construir** o **Ejecutar proyecto**. `nbproject/project.properties` usa rutas relativas a `lib/`; las bibliotecas no dependen de una instalación particular de NetBeans. La compilación Ant conserva `dist/comp.jar` y `dist/lib/`.
 
-`RutaLexer.java` regenera los analizadores en `src/comp`, sin rutas de otro equipo ni movimiento manual de archivos. `-Generate` falla si la gramática tiene errores/conflictos inesperados; la gramática 2.1 genera cero conflictos. Los Java generados se incluyen en el proyecto para que la compilación normal y NetBeans funcionen sin regenerarlos en cada ejecución.
+`RutaLexer.java` regenera los analizadores en `src/comp`, sin rutas de otro equipo ni movimiento manual de archivos. `-Generate` falla si la gramática tiene errores/conflictos inesperados; la gramática 2.2 genera cero conflictos. Los Java generados se incluyen en el proyecto para que la compilación normal y NetBeans funcionen sin regenerarlos en cada ejecución.
+
+## Multipista, polifonía e instrumentos en 2.2
+
+El estado de NotaScript 2.1 se respaldó antes de comenzar en el commit **`1bd4bd9`**. Se conservan Swing, F6 y Mayús+F6, los programas anteriores y su generación ASM compatible.
+
+```text
+seccion: Cancion {
+    tempo 120;
+
+    pista melodia instrumento piano {
+        tocar(DO5, negra);
+        tocar(MI5, negra);
+        tocar(SOL5, blanca);
+    }
+
+    pista bajo instrumento bajo_electrico {
+        tocar(DO2, blanca);
+        tocar(SOL2, blanca);
+    }
+
+    pista armonia instrumento cuerdas {
+        acorde(DO4, MI4, SOL4, blanca);
+        acorde(FA4, LA4, DO5, blanca);
+    }
+} fin
+```
+
+Cada pista comienza en **0 ms** y tiene su propio reloj. `tocar`, `acorde` y `silencio` avanzan únicamente ese reloj: un silencio en el bajo no retrasa la melodía. La duración de la composición es la mayor duración de sus pistas, no su suma.
+
+`acorde(nota1, nota2, ..., duracion);` admite de 2 a 128 notas/frecuencias y una duración final en ms o figura. Todas sus voces comparten inicio y duración. Los unísonos repetidos dentro de un acorde se unifican para evitar `noteOff` conflictivos. La polifonía audible máxima también depende del sintetizador/soundbank. Las antiguas declaraciones `acorde nombre(...)` se conservan como declaraciones y no se convierten automáticamente en reproducción.
+
+### Instrumentos y canales
+
+| Nombre del lenguaje | Programa interno Java (0–127) | General MIDI (1–128) |
+| --- | --- | --- |
+| `piano` | 0 | 1, Acoustic Grand Piano |
+| `guitarra` | 24 | 25, Acoustic Guitar (nylon) |
+| `bajo_electrico`, alias `bajo` | 33 | 34, Electric Bass (finger) |
+| `cuerdas` | 48 | 49, String Ensemble 1 |
+| `sintetizador` | 80 | 81, Lead 1 (square) |
+
+El instrumento se selecciona mediante `PROGRAM_CHANGE` al comienzo de la pista. Cada pista recibe **un canal exclusivo**, aunque comparta instrumento con otra; no hay cambios de programa o apagados de notas cruzados. El canal General MIDI 10, índice Java **9**, queda reservado y no se utiliza. Por tanto, esta versión admite **15 pistas melódicas**, con un diagnóstico explícito si se agotan los canales. No se implementa aún percusión.
+
+La pista predeterminada usa el timbre de onda cuadrada anterior (programa 80). Si conviven instrucciones musicales fuera de `pista` y pistas explícitas, la predeterminada comienza también en 0 ms y cuenta para el límite de 15. Una sección que solo configura variables/tempo y declara pistas no consume un canal adicional de configuración.
+
+Referencias: [General MIDI, MIDI Association](https://midi.org/general-midi), [Sequence](https://docs.oracle.com/en/java/javase/21/docs/api/java.desktop/javax/sound/midi/Sequence.html) y [Sequencer](https://docs.oracle.com/en/java/javase/21/docs/api/java.desktop/javax/sound/midi/Sequencer.html).
+
+### Variables, tempo y control de flujo
+
+- Las pistas se declaran directamente dentro de la sección; no se anidan ni se declaran dentro de ciclos, condiciones u otros bloques.
+- Una pista captura **los valores globales y el BPM vigentes en su punto de declaración**. Los cambios globales posteriores afectan únicamente a las pistas declaradas después.
+- Cada ejecución de pista tiene una copia independiente de ese estado. Sus asignaciones no cambian las otras pistas ni las variables de la sección.
+- Las variables declaradas dentro de una pista son locales y pueden repetir nombres usados por otra pista. Los temporales y saltos del compilador siguen siendo únicos.
+- `tempo` dentro de una pista afecta únicamente a sus propias figuras, sin cambiar los tiempos de otras pistas.
+- `repetir`, `mientras`, `si_`/`sino`, `segun`, `romper` y `continuar` siguen ejecutándose desde los cuádruplos. Se conserva la limitación anterior de `continuar` en `repetir`, documentada más abajo.
+- `pista`, `instrumento` y los nombres de instrumentos siguen siendo identificadores léxicos contextuales: no invalidan variables anteriores con esos nombres. `melodia` se admite como nombre de pista pese a ser una palabra musical anterior.
+
+### Motor y representación intermedia
+
+El parser emite `PISTA_INICIO(nombre, programa, ambito)`, `PISTA_FIN` y `ACORDE(operandos_de_notas, ms)`, conservando los cuádruplos de ritmo 2.1. `TablaSimbolos` identifica las variables locales con direcciones internas que no pueden colisionar con identificadores escritos en el lenguaje.
+
+`ProgramaMusical` divide el C3D por pistas, ejecuta sus ciclos/condiciones en el trabajador y produce una `PartituraMidi` inmutable. Cada `EventoMusical` conserva **pista, inicio en ms, duración, nota, instrumento y canal**. Las capturas de declaración evitan depender del orden de evaluación de los cuerpos de las pistas.
+
+`PartituraMidi` construye una `javax.sound.midi.Sequence` con una pista de transporte y un `Track` por pista musical. El transporte usa 1000 ticks por negra a 60 BPM: un tick equivale a un ms. Los BPM musicales ya se resolvieron por pista; no se añaden cambios globales MIDI que alteren accidentalmente las demás voces. Los `noteOff` se colocan antes de un nuevo ataque de la misma tecla en el mismo instante.
+
+`ReproductorMidi` utiliza **un solo `Sequencer` por reproducción**, creado desconectado mediante `MidiSystem.getSequencer(false)`. Su `Transmitter` se conecta exclusivamente al receptor del sintetizador Java Sound interno. No se abre un hilo por pista ni se conectan puertos MIDI físicos. La planificación, las esperas y el cierre de los dispositivos ocurren fuera del EDT.
+
+Detener cancela la preparación/reproducción, libera el pedal, envía `allNotesOff` y `allSoundOff` a todos los canales y bloquea mensajes tardíos antes de cerrar secuenciador, transmisor, receptor y sintetizador. La finalización natural, los errores y el cierre de la ventana también liberan los recursos.
+
+Para conservar la compatibilidad, los programas monofónicos anteriores con ciclos o `leer()` mantienen el flujo incremental 2.1, que admite reproducción indefinida e interacción durante su ejecución. Los programas lineales sin pistas usan una pista MIDI predeterminada. Los programas nuevos con pistas/acordes se preparan como una partitura finita; sus entradas `leer()` se solicitan durante esa preparación, antes de empezar el audio.
+
+La preparación es cancelable y se limita a **100000 eventos en total, 24 horas por pista y un millón de instrucciones ejecutadas por pista**, para detectar ciclos que no terminan y evitar crecimiento ilimitado de memoria. Un programa multipista que exceda esos límites recibe un diagnóstico; no se inicia una partitura parcial. No hay dispositivos externos, grabación, efectos configurables ni piano roll.
+
+El optimizador conserva intacto el C3D multipista/polifónico hasta disponer de análisis de flujo por pista; mantiene sus optimizaciones anteriores para los programas monofónicos.
+
+### Compatibilidad ASM y demostraciones
+
+Los programas con `pista` o reproducción `acorde(...)` necesitan MIDI. F5 y el botón ASM muestran un diagnóstico específico de incompatibilidad con PC Speaker, **sin borrar ni sobrescribir un ASM existente** y sin invalidar la compilación del programa. La validación también está en `GeneradorASM`, antes de abrir el archivo, para proteger a quienes usan el generador sin la interfaz. Los programas monofónicos anteriores conservan su salida 8086.
+
+- [MultipistaDemo.ns](MultipistaDemo.ns): melodía en piano, bajo eléctrico y acordes en cuerdas; incluye ciclos, condición, silencios y variables locales con nombres repetidos.
+- [Megalovania_multipista.ns](Megalovania_multipista.ns): adaptación independiente del MIDI proporcionado. Conserva las **795 notas melódicas y 1174 del bajo**, con inicios y duraciones verificados, en cuatro pistas (piano, bajo y dos voces de cuerdas). Los acordes del bajo se reproducen simultáneamente. Dura **158609 ms**. Se reasignan timbres y se omite la percusión, dinámica y efectos.
+- `Megalovania.ns` y `Megalovania_completa.ns` se conservan sin reemplazarlos.
+
+Los archivos principales modificados en 2.2 son `sintax.cup` y analizadores generados, `Lexer.flex`, `lexerCUP.flex`, `TablaSimbolos.java`, `Cuarteto.java`, `GeneradorC3D.java`, `GeneradorASM.java`, `ProgramaMusical.java`, `ReproductorMidi.java`, `IDE.java`, `NotaScriptWorkspace.java`, `NotaScriptTokenMaker.java` y `build.ps1`. Se añaden `InstrumentosMidi.java`, `PartituraMidi.java`, las composiciones, `MultipistaChecks.java`, `MultipistaGuiSmoke.java` y la fixture de regresión `megalovania-2.1.ns`.
 
 ## Lenguaje: ritmo y tempo en 2.1
 
@@ -39,7 +123,7 @@ seccion: Demo {
 } fin
 ```
 
-`re`/`RE` ya es una nota, por eso se utiliza `n_re` como identificador. `fin` sigue siendo obligatorio. [RitmoDemo.ns](RitmoDemo.ns) incluye los valores 125, 250, 500 y 1000 ms, las cinco figuras y las llamadas antiguas. [Megalovania.ns](Megalovania.ns) conserva las 40 alturas de su intro breve y añade un ritmo de cuatro frases de 2000 ms a 120 BPM, seguido de 500 ms de silencio.
+`re`/`RE` ya es una nota, por eso se utiliza `n_re` como identificador. `fin` sigue siendo obligatorio. [RitmoDemo.ns](RitmoDemo.ns) incluye los valores 125, 250, 500 y 1000 ms, las cinco figuras y las llamadas antiguas. [Megalovania.ns](Megalovania.ns) se conserva como composición editable del usuario; el ejemplo original de cuatro frases y 8500 ms se fija en las pruebas de regresión.
 
 | Instrucción | Comportamiento |
 | --- | --- |
@@ -68,7 +152,7 @@ La fórmula es `60000 × pulsos / BPM`, redondeada al milisegundo más cercano e
 
 Las figuras se tokenizan como identificadores y el análisis semántico las reconoce como constantes si no hay un símbolo declarado con ese nombre. Por ejemplo, `definir negra = 125; tocar(n_re, negra);` conserva su significado de variable y espera 125 ms. Esto evita reservar nuevas palabras que rompan programas anteriores. El editor resalta esos nombres como figuras orientativas; el compilador decide si son constantes o variables.
 
-No se añaden puntillos, ligaduras, compases efectivos ni polifonía. El valor `375` del ejemplo de Megalovania es una duración explícita en ms y permanece fijo si se cambia su BPM. La sintaxis anterior `nota ... tiempo 1/8` sigue compilando como descriptor heredado: no cambia el contrato de 250 ms de `tocar(nota);`. Para controlar el ritmo se utiliza el segundo argumento de `tocar`.
+No se añaden puntillos, ligaduras ni compases efectivos. El valor `375` del ejemplo de Megalovania es una duración explícita en ms y permanece fijo si se cambia su BPM. La sintaxis anterior `nota ... tiempo 1/8` sigue compilando como descriptor heredado: no cambia el contrato de 250 ms de `tocar(nota);`. Para controlar el ritmo se utiliza el segundo argumento de `tocar`.
 
 ## Interfaz y funciones
 
@@ -112,7 +196,7 @@ La reproducción valida el programa sin generar ni sobrescribir `NotaScript_Outp
 
 ### Límites heredados del C3D
 
-La representación 2.1 conserva duraciones y BPM, pero aún no conserva listas de acordes/melodías como eventos polifónicos ejecutables. Esa capacidad requeriría eventos adicionales en el código intermedio y no se implementa en esta versión.
+La reproducción 2.2 de `acorde(...)` conserva sus voces como eventos simultáneos. Las antiguas declaraciones con nombre `acorde nombre(...)` o `melodia nombre { ... }` siguen siendo metadatos y no se reproducen automáticamente; para tocar se utilizan las instrucciones de reproducción explícitas.
 
 El C3D actual de **`continuar` dentro de `repetir`** salta al inicio antes de decrementar el contador; ese programa puede quedar en un ciclo infinito. MIDI conserva los saltos emitidos por el compilador y permite cancelarlo con Detener. Corregir ese comportamiento también en ASM requeriría cambiar la generación de control de flujo original, fuera de esta incorporación del segundo motor. `continuar` en `mientras`, `romper`, ciclos anidados, `si_`/`sino` y `segun` se verifican con programas reales en las pruebas.
 
@@ -167,7 +251,22 @@ try {
 
 `GuiSmoke` abre y cierra una ventana real, prueba editar/deshacer/rehacer, posición del cursor, divisor, abrir/guardar `.ns`, compilar, errores y ASM. Guarda `notascript-2.png` dentro de esa carpeta.
 
-`build.ps1 -Check` también ejecuta `MidiChecks` sin requerir audio: conserva el ejemplo anterior en `tests/fixtures/megalovania-2.0.ns` y verifica sus 40 notas y sus 250 ms, alteraciones, octavas, control de flujo, entradas y cierre de recursos. `RitmoChecks` verifica los valores 125/250/500/1000 ms, silencios, cinco figuras, redondeo, límites, cambios de BPM en ciclos/ramas, equivalencia entre C3D original/optimizado, errores y Detener durante una nota de 30 segundos. También comprueba las 40 notas y 8500 ms totales del nuevo `Megalovania.ns`.
+`build.ps1 -Check` también ejecuta `MidiChecks` sin requerir audio: conserva el ejemplo anterior en `tests/fixtures/megalovania-2.0.ns` y verifica sus 40 notas y sus 250 ms, alteraciones, octavas, control de flujo, entradas y cierre de recursos. `RitmoChecks` verifica los valores 125/250/500/1000 ms, silencios, cinco figuras, redondeo, límites, cambios de BPM en ciclos/ramas, equivalencia entre C3D original/optimizado, errores y Detener durante una nota de 30 segundos. Las 40 notas y 8500 ms del ejemplo 2.1 se fijan en `tests/fixtures/megalovania-2.1.ns`, para que editar la composición de trabajo no rompa las pruebas anteriores.
+
+`MultipistaChecks` verifica dos/tres pistas simultáneas, GM con índices cero, acordes de tres/cuatro voces, BPM independientes, capturas de declaración, variables locales y globales aisladas, silencios, ciclos/condiciones, 15 canales disponibles, rechazo al agotarlos, notas repetidas, `Sequencer` real con salida de prueba, Detener y conservación del ASM existente.
+
+Prueba gráfica y audio interno real de 2.2 (después de `./build.ps1 -Check`):
+
+```powershell
+$projectPath = (Get-Location).Path
+New-Item -ItemType Directory -Path .validation/multipista-gui -Force | Out-Null
+Push-Location .validation/multipista-gui
+try {
+    java -cp "$projectPath/.validation/tests;$projectPath/out/classes;$projectPath/lib/*" comp.MultipistaGuiSmoke "$projectPath"
+} finally { Pop-Location }
+```
+
+Se comprobaron tres programas/instrumentos, 22 ataques de nota, acordes simultáneos, respuesta de Swing, parada de todas las voces y el diagnóstico ASM desde el IDE. Se guarda `notascript-2.2.png` en la carpeta aislada. La versión multipista de Megalovania se verificó contra los eventos del MIDI de origen: **1969 notas coinciden en pista, altura, inicio y duración**, tanto en C3D original como optimizado, y la Sequence dura los mismos 158609 ms.
 
 Para repetir la prueba con **audio real** en Windows (se escuchará la composición):
 

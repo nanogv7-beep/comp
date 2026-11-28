@@ -10,6 +10,7 @@ import java.util.Set;
 public class GeneradorASM {
 
     public void generarArchivo(ArrayList<Cuarteto> cuadruplos, String rutaSalida) {
+        InstrumentosMidi.validarAsm(cuadruplos); // Validate before opening/truncating an existing output file.
         try (PrintWriter writer = new PrintWriter(new FileWriter(rutaSalida))) {
             RitmoASM ritmo = new RitmoASM(cuadruplos);
             

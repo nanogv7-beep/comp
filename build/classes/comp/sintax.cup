@@ -19,6 +19,65 @@ parser code {:
 
     // --- GENERADOR DE CÓDIGO INTERMEDIO (C3D) ---
     public GeneradorC3D genC3D = new GeneradorC3D();
+    public int profundidadBloque = 0;
+    private String pistaActiva;
+    private final java.util.Set<String> nombresPista = new java.util.HashSet<>();
+    private final java.util.Deque<Boolean> encabezadosPista = new java.util.ArrayDeque<>();
+
+    public void abrirPista(String palabra, String nombre, String selector, String instrumento, int linea, int columna) {
+        boolean valida = true;
+        int programa = 0;
+        if (!palabra.equalsIgnoreCase("pista") || !selector.equalsIgnoreCase("instrumento")) {
+            reportar_error_semantico("Use: pista nombre instrumento piano { ... }", linea, columna);
+            valida = false;
+        }
+        if (profundidadBloque != 1 || pistaActiva != null) {
+            reportar_error_semantico("Las pistas deben declararse directamente dentro de la sección, sin anidarse en bloques/ciclos.", linea, columna);
+            valida = false;
+        }
+        if (!nombresPista.add(nombre)) {
+            reportar_error_semantico("Pista duplicada: " + nombre, linea, columna);
+            valida = false;
+        }
+        if (nombresPista.size() > InstrumentosMidi.MAX_PISTAS_MELODICAS) {
+            reportar_error_semantico("Máximo 15 pistas melódicas; el canal 10 está reservado.", linea, columna);
+            valida = false;
+        }
+        try { programa = InstrumentosMidi.programa(instrumento); }
+        catch (IllegalArgumentException ex) { reportar_error_semantico(ex.getMessage(), linea, columna); valida = false; }
+        encabezadosPista.push(valida);
+        profundidadBloque++;
+        if (valida) {
+            pistaActiva = "pista" + nombresPista.size();
+            tablaSimbolos.abrirPista(pistaActiva);
+            genC3D.agregar("PISTA_INICIO", nombre, String.valueOf(programa), pistaActiva);
+        }
+    }
+    public void cerrarPista() {
+        profundidadBloque--;
+        if (!encabezadosPista.isEmpty() && encabezadosPista.pop()) {
+            genC3D.agregar("PISTA_FIN", "", "", pistaActiva);
+            tablaSimbolos.cerrarPista();
+            pistaActiva = null;
+        }
+    }
+
+    public void emitirAcorde(java.util.List<NodoC3D> argumentos, int linea, int columna) {
+        if (argumentos.size() < 3 || argumentos.size() > 129) {
+            reportar_error_semantico("acorde requiere de 2 a 128 notas y una duración final.", linea, columna);
+            return;
+        }
+        java.util.List<String> notas = new java.util.ArrayList<>();
+        for (NodoC3D n : argumentos.subList(0, argumentos.size() - 1)) {
+            if (n == null || (!n.tipo.equals("nota") && !n.tipo.equals("entero"))) {
+                reportar_error_semantico("Cada voz del acorde debe ser una nota o frecuencia entera.", linea, columna);
+                return;
+            }
+            notas.add(n.dir);
+        }
+        String ms = resolverDuracion(argumentos.get(argumentos.size() - 1), linea, columna);
+        if (ms != null) genC3D.agregar("ACORDE", String.join("|", notas), ms, "");
+    }
 
     // --- CLASE AUXILIAR PARA GUARDAR TIPO Y DIRECCIÓN (C3D) ---
     public class NodoC3D {
@@ -356,6 +415,9 @@ terminal KW_TRUE, KW_FALSE;
 
 non terminal INICIO, SENTENCIA, DECLARACION, INSTRUCCION;
 non terminal lista_sentencias, bloque;
+non terminal bloque_inicio, pista_encabezado, pista_sentencia;
+non terminal String nombre_pista;
+non terminal java.util.ArrayList argumentos_acorde;
 non terminal if_cond, if_then_done, else_clause;
 non terminal while_cond_start, while_cond, repetir_header;
 non terminal segun_header, caso_header;
@@ -391,7 +453,8 @@ INICIO ::=
       {: parser.report_context_error("Faltan los DOS PUNTOS ':' después de 'seccion'.", s); :}
     ;
 
-bloque ::= LlaveAper lista_sentencias LlaveCierre;
+bloque_inicio ::= LlaveAper {: parser.profundidadBloque++; :};
+bloque ::= bloque_inicio lista_sentencias LlaveCierre {: parser.profundidadBloque--; :};
 
 lista_sentencias ::= 
       /* vacio */
@@ -399,9 +462,21 @@ lista_sentencias ::=
     ;
 
 // INSTRUCCION
-INSTRUCCION ::= DECLARACION | SENTENCIA | error PuntoComa;
+INSTRUCCION ::= DECLARACION | SENTENCIA | pista_sentencia | error PuntoComa;
+
+nombre_pista ::= Identificador:n {: RESULT = n.toString(); :}
+    | KW_MELODIA:n {: RESULT = n.toString(); :};
+pista_encabezado ::= Identificador:p nombre_pista:n Identificador:s Identificador:i LlaveAper
+    {: parser.abrirPista(p.toString(), n, s.toString(), i.toString(), pleft, pright); :};
+pista_sentencia ::= pista_encabezado lista_sentencias LlaveCierre {: parser.cerrarPista(); :};
+argumentos_acorde ::= expresion:e
+    {: RESULT = new java.util.ArrayList(); RESULT.add(e); :}
+    | argumentos_acorde:a Coma expresion:e {: a.add(e); RESULT = a; :};
 
 DECLARACION ::= 
+      KW_ACORDE ParenAper argumentos_acorde:a ParenCierre PuntoComa
+      {: parser.emitirAcorde(a, aleft, aright); :}
+    |
       // 1. DEFINICIÓN DE VARIABLES
       KW_DEFINIR Identificador:id Igual expresion:e PuntoComa  
       {: 
@@ -414,7 +489,7 @@ DECLARACION ::=
           if (!insertado) {
               parser.reportar_error_semantico("La variable '" + nombreVar + "' ya fue declarada previamente.", linea, col);
           } else if (e != null && !e.tipo.equals("error")) {
-              parser.genC3D.agregar("=", e.dir, "", nombreVar);
+              parser.genC3D.agregar("=", e.dir, "", parser.tablaSimbolos.direccion(nombreVar));
           }
       :}
     | KW_DEFINIR Identificador Igual expresion error:s
@@ -493,10 +568,10 @@ DECLARACION ::=
                   if (!(tipoGuardado.equals("decimal") && tipoAsignado.equals("entero"))) {
                       parser.reportar_error_semantico("Incompatibilidad de tipos: '" + nombreVar + "' es de tipo '" + tipoGuardado + "', no puedes asignarle un '" + tipoAsignado + "'.", linea, col);
                   } else {
-                      parser.genC3D.agregar("=", e.dir, "", nombreVar);
+                      parser.genC3D.agregar("=", e.dir, "", parser.tablaSimbolos.direccion(nombreVar));
                   }
               } else if (!tipoAsignado.equals("error")) {
-                  parser.genC3D.agregar("=", e.dir, "", nombreVar);
+                  parser.genC3D.agregar("=", e.dir, "", parser.tablaSimbolos.direccion(nombreVar));
               }
           }
       :}
@@ -736,7 +811,7 @@ elemento_nota ::=
                   parser.reportar_error_semantico("Se esperaba una 'nota', pero '" + nombreVar + "' es de tipo '" + tipoGuardado + "'.", idleft, idright);
                   RESULT = new NodoC3D("error", nombreVar);
               } else {
-                  RESULT = new NodoC3D("nota", nombreVar);
+                  RESULT = new NodoC3D("nota", parser.tablaSimbolos.direccion(nombreVar));
               }
           }
       :}
@@ -768,7 +843,7 @@ declaracion_musical ::=
           if (!parser.tablaSimbolos.insertar(nombre, "acorde", linea, col)) {
               parser.reportar_error_semantico("El identificador '" + nombre + "' ya está en uso.", linea, col);
           }
-          RESULT = new NodoC3D("acorde", nombre);
+          RESULT = new NodoC3D("acorde", parser.tablaSimbolos.direccion(nombre));
       :}
     // Trampa específica si el usuario pone una sola nota en el acorde
     | KW_ACORDE Identificador ParenAper elemento_nota ParenCierre:s
@@ -787,7 +862,7 @@ declaracion_musical ::=
           if (!parser.tablaSimbolos.insertar(nombre, "escala", linea, col)) {
               parser.reportar_error_semantico("El identificador '" + nombre + "' ya está en uso.", linea, col);
           }
-          RESULT = new NodoC3D("escala", nombre);
+          RESULT = new NodoC3D("escala", parser.tablaSimbolos.direccion(nombre));
       :}
     | KW_ESCALA Identificador error:s
       {: parser.report_context_error("Declaración de 'escala' inválida. Use paréntesis ( ).", s); RESULT = new NodoC3D("error", ""); :}
@@ -801,7 +876,7 @@ declaracion_musical ::=
           if (!parser.tablaSimbolos.insertar(nombre, "secuencia", linea, col)) {
               parser.reportar_error_semantico("El identificador '" + nombre + "' ya está en uso.", linea, col);
           }
-          RESULT = new NodoC3D("secuencia", nombre);
+          RESULT = new NodoC3D("secuencia", parser.tablaSimbolos.direccion(nombre));
       :}
     | KW_SECUENCIA Identificador error:s
       {: parser.report_context_error("Declaración de 'secuencia' inválida. Use llaves { }.", s); RESULT = new NodoC3D("error", ""); :}
@@ -815,7 +890,7 @@ declaracion_musical ::=
           if (!parser.tablaSimbolos.insertar(nombre, "melodia", linea, col)) {
               parser.reportar_error_semantico("El identificador '" + nombre + "' ya está en uso.", linea, col);
           }
-          RESULT = new NodoC3D("melodia", nombre);
+          RESULT = new NodoC3D("melodia", parser.tablaSimbolos.direccion(nombre));
       :}
     | KW_MELODIA Identificador error:s
       {: parser.report_context_error("Declaración de 'melodia' inválida. Use llaves { }.", s); RESULT = new NodoC3D("error", ""); :}
@@ -833,7 +908,7 @@ declaracion_musical ::=
           if (!parser.tablaSimbolos.insertar(nombre, "lista", linea, col)) {
               parser.reportar_error_semantico("El identificador '" + nombre + "' ya está en uso.", linea, col);
           }
-          RESULT = new NodoC3D("lista", nombre);
+          RESULT = new NodoC3D("lista", parser.tablaSimbolos.direccion(nombre));
       :}
     | KW_LISTA Identificador Igual error:s
       {: parser.report_context_error("Lista inválida. Debe usar corchetes [ ... ].", s); RESULT = new NodoC3D("error", ""); :}
@@ -1001,7 +1076,7 @@ factor ::=
               RESULT = new NodoC3D("error", nombreVar);
           } else {
               String tipoGuardado = parser.tablaSimbolos.buscar(nombreVar).tipoDato;
-              RESULT = new NodoC3D(tipoGuardado, nombreVar);
+              RESULT = new NodoC3D(tipoGuardado, parser.tablaSimbolos.direccion(nombreVar));
           }
       :}
     | NOTE:n {: RESULT = new NodoC3D("nota", n.toString()); :}                   
@@ -1046,7 +1121,7 @@ velocidad ::=
               parser.reportar_error_semantico("Variable de tempo no declarada: " + id, idleft, idright);
               RESULT = new NodoC3D("error", "");
           } else {
-              RESULT = parser.validarTempo(new NodoC3D(simbolo.tipoDato, id.toString()), idleft, idright);
+              RESULT = parser.validarTempo(new NodoC3D(simbolo.tipoDato, parser.tablaSimbolos.direccion(id.toString())), idleft, idright);
           }
       :}
     ;

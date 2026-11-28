@@ -11,6 +11,9 @@ public final class ProgramaMusical {
     public interface Eventos {
         void tocar(int notaMidi, int duracionMs) throws Exception;
         void silencio(int duracionMs) throws Exception;
+        default void acorde(List<Integer> notas, int duracionMs) throws Exception {
+            throw new IllegalStateException("Los acordes requieren el secuenciador MIDI.");
+        }
         default String leer(String mensaje) throws Exception {
             throw new IllegalStateException("Este programa necesita una entrada con leer().");
         }
@@ -21,33 +24,60 @@ public final class ProgramaMusical {
             return variable == null ? constante : memoria.getOrDefault(variable, 0);
         }
     }
-    private record Instruccion(String op, Operando a, Operando b, String destino) {}
+    private record Instruccion(String op, Operando a, Operando b, String destino, List<Operando> notas) {}
+    private record PistaCodigo(String id, String nombre, int instrumento, ProgramaMusical codigo) {}
+    private record Estado(Map<String, Object> memoria, int bpm) {}
     private final List<Instruccion> instrucciones;
     private final Map<String, Integer> etiquetas;
+    private final List<PistaCodigo> pistas;
 
     private ProgramaMusical(List<Instruccion> instrucciones, Map<String, Integer> etiquetas) {
+        this(instrucciones, etiquetas, List.of());
+    }
+    private ProgramaMusical(List<Instruccion> instrucciones, Map<String, Integer> etiquetas, List<PistaCodigo> pistas) {
         this.instrucciones = List.copyOf(instrucciones);
         this.etiquetas = Map.copyOf(etiquetas);
+        this.pistas = List.copyOf(pistas);
     }
 
     public static ProgramaMusical desde(sintax compilado) {
         if (!compilado.getErrores().isEmpty() || !compilado.getErroresSemanticos().isEmpty())
             throw new IllegalArgumentException("Corrige los errores antes de reproducir.");
-        Set<String> variables = new HashSet<>();
+        List<Cuarteto> global = new ArrayList<>(), actual = global;
+        List<PistaCodigo> pistas = new ArrayList<>(); String nombre = null, id = null; int instrumento = 0;
         for (Cuarteto q : compilado.genC3D.cuadruplos) {
-            if (!Set.of("LABEL", "GOTO", "IF_FALSE", "IF_TRUE").contains(q.operador)
+            if (q.operador.equals("PISTA_INICIO")) {
+                if (actual != global) throw new IllegalArgumentException("Pistas anidadas en el C3D.");
+                nombre = q.arg1; id = q.resultado; instrumento = Integer.parseInt(q.arg2); actual = new ArrayList<>();
+                global.add(new Cuarteto("CAPTURA_PISTA", "", "", id));
+            } else if (q.operador.equals("PISTA_FIN")) {
+                if (actual == global) throw new IllegalArgumentException("Fin de pista sin inicio.");
+                pistas.add(new PistaCodigo(id, nombre, instrumento, desdeCodigo(compilado, actual))); actual = global;
+            } else actual.add(q);
+        }
+        if (actual != global) throw new IllegalArgumentException("Pista incompleta en el C3D.");
+        ProgramaMusical resultado = desdeCodigo(compilado, global);
+        return new ProgramaMusical(resultado.instrucciones, resultado.etiquetas, pistas);
+    }
+
+    private static ProgramaMusical desdeCodigo(sintax compilado, List<Cuarteto> fuente) {
+        Set<String> variables = new HashSet<>();
+        for (Cuarteto q : fuente) {
+            if (!Set.of("LABEL", "GOTO", "IF_FALSE", "IF_TRUE", "CAPTURA_PISTA").contains(q.operador)
                     && q.resultado != null && !q.resultado.isEmpty()) variables.add(q.resultado);
         }
         List<Instruccion> codigo = new ArrayList<>();
         Map<String, Integer> labels = new HashMap<>();
-        for (Cuarteto q : compilado.genC3D.cuadruplos) {
+        for (Cuarteto q : fuente) {
             if (q.operador.equals("LABEL") && labels.put(q.resultado, codigo.size()) != null)
                 throw new IllegalArgumentException("Etiqueta duplicada: " + q.resultado);
             String duracion = q.arg2;
             if ((q.operador.equals("TOCAR") || q.operador.equals("SILENCIO"))
                     && (duracion == null || duracion.isEmpty())) duracion = String.valueOf(DURACION_MS);
-            codigo.add(new Instruccion(q.operador, operando(q.arg1, variables, compilado),
-                    operando(duracion, variables, compilado), q.resultado));
+            List<Operando> notas = q.operador.equals("ACORDE")
+                ? Arrays.stream(q.arg1.split("[|]", -1)).map(n -> operando(n, variables, compilado)).toList() : List.of();
+            codigo.add(new Instruccion(q.operador, operando(q.operador.equals("ACORDE") ? "" : q.arg1, variables, compilado),
+                    operando(duracion, variables, compilado), q.resultado, notas));
         }
         for (Instruccion q : codigo) {
             if (Set.of("GOTO", "IF_FALSE", "IF_TRUE").contains(q.op) && !labels.containsKey(q.destino))
@@ -88,18 +118,55 @@ public final class ProgramaMusical {
     }
 
     public void ejecutar(Eventos eventos, BooleanSupplier cancelado) throws Exception {
-        Map<String, Object> memoria = new HashMap<>();
+        if (!pistas.isEmpty()) throw new IllegalStateException("Un programa multipista se ejecuta con planificar().");
+        ejecutarInterno(eventos, cancelado, Map.of(), RitmoMusical.BPM_PREDETERMINADO, Long.MAX_VALUE, new HashMap<>());
+    }
+
+    public boolean usaSecuenciador() {
+        // Preserve interactive/infinite legacy programs. New multitrack/polyphonic pieces are finite scores.
+        return !pistas.isEmpty() || instrucciones.stream().anyMatch(q -> q.op.equals("ACORDE"))
+            || instrucciones.stream().noneMatch(q -> q.op.equals("LEER") || q.op.equals("GOTO"));
+    }
+
+    public PartituraMidi planificar(Eventos entrada, BooleanSupplier cancelado) throws Exception {
+        List<PartituraMidi.Linea> lineas = new ArrayList<>();
+        PartituraMidi.Linea base = new PartituraMidi.Linea("<predeterminada>", InstrumentosMidi.PREDETERMINADO, entrada);
+        Map<String, Estado> capturas = new HashMap<>();
+        ejecutarInterno(base, cancelado, Map.of(), RitmoMusical.BPM_PREDETERMINADO, 1000000, capturas);
+        if (base.posicion > 0 || pistas.isEmpty()) lineas.add(base);
+        if (lineas.size() + pistas.size() > InstrumentosMidi.MAX_PISTAS_MELODICAS)
+            throw new IllegalArgumentException("Se agotaron los canales MIDI: máximo 15 pistas, incluyendo la predeterminada si contiene música.");
+        int cantidadEventos = base.eventos.size();
+        for (PistaCodigo p : pistas) {
+            if (cancelado.getAsBoolean()) throw new InterruptedException();
+            PartituraMidi.Linea linea = new PartituraMidi.Linea(p.nombre, p.instrumento, entrada);
+            Estado contexto = capturas.get(p.id);
+            if (contexto == null) throw new IllegalArgumentException("La pista no tiene un contexto de declaración: " + p.nombre);
+            p.codigo.ejecutarInterno(linea, cancelado, contexto.memoria, contexto.bpm, 1000000, new HashMap<>());
+            cantidadEventos += linea.eventos.size();
+            if (cantidadEventos > PartituraMidi.MAX_EVENTOS)
+                throw new IllegalArgumentException("La partitura supera 100000 eventos MIDI.");
+            lineas.add(linea);
+        }
+        return new PartituraMidi(lineas);
+    }
+
+    private Estado ejecutarInterno(Eventos eventos, BooleanSupplier cancelado, Map<String, Object> inicial,
+                                  int tempoInicial, long limite, Map<String, Estado> capturas) throws Exception {
+        Map<String, Object> memoria = new HashMap<>(inicial);
         int pc = 0;
-        int bpm = RitmoMusical.BPM_PREDETERMINADO;
+        int bpm = tempoInicial;
         long pasos = 0;
         while (pc < instrucciones.size()) {
             if (cancelado.getAsBoolean() || Thread.currentThread().isInterrupted()) throw new InterruptedException();
-            if ((++pasos & 1023) == 0) Thread.sleep(1); // Also yield in loops with no sound.
+            if (++pasos > limite) throw new IllegalArgumentException("La preparación MIDI supera un millón de instrucciones por pista. Revisa ciclos infinitos.");
+            if ((pasos & 1023) == 0) Thread.sleep(1); // Also yield in loops with no sound.
             Instruccion q = instrucciones.get(pc++);
             Object a = q.a.valor(memoria);
             Object b = q.b.valor(memoria);
             switch (q.op) {
                 case "=": memoria.put(q.destino, a); break;
+                case "CAPTURA_PISTA": capturas.put(q.destino, new Estado(new HashMap<>(memoria), bpm)); break;
                 case "LABEL": case "MOSTRAR": break; // Playback renders music, not text output.
                 case "GOTO": pc = etiquetas.get(q.destino); break;
                 case "IF_FALSE": if (numero(a) == 0) pc = etiquetas.get(q.destino); break;
@@ -115,6 +182,14 @@ public final class ProgramaMusical {
                     if (frecuencia >= 40) eventos.tocar(frecuenciaAMidi(frecuencia), ms);
                     break;
                 case "SILENCIO": eventos.silencio(RitmoMusical.validarDuracion((short) numero(b))); break;
+                case "ACORDE":
+                    List<Integer> voces = new ArrayList<>();
+                    for (Operando voz : q.notas) {
+                        int frecuenciaVoz = numero(voz.valor(memoria));
+                        if (frecuenciaVoz >= 40) voces.add(frecuenciaAMidi(frecuenciaVoz));
+                    }
+                    eventos.acorde(voces, RitmoMusical.validarDuracion((short) numero(b)));
+                    break;
                 case "LEER":
                     String entrada = eventos.leer(String.valueOf(a));
                     try { memoria.put(q.destino, Integer.parseInt(entrada.trim()) & 0xffff); }
@@ -143,5 +218,6 @@ public final class ProgramaMusical {
                     memoria.put(q.destino, resultado & 0xffff);
             }
         }
+        return new Estado(memoria, bpm);
     }
 }

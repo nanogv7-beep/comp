@@ -46,6 +46,12 @@ public class GeneradorC3D {
     // --- EL CEREBRO DE LA OPTIMIZACIÓN ---
     public void optimizar() {
         cuadruplosOptimizados.clear();
+        // Track scopes and encoded chord operands must not be rewritten as scalar expressions.
+        // Keep this new IR intact until the optimizer has track-aware data-flow analysis.
+        if (cuadruplos.stream().anyMatch(InstrumentosMidi::operacionMultipista)) {
+            for (Cuarteto q : cuadruplos) cuadruplosOptimizados.add(new Cuarteto(q.operador, q.arg1, q.arg2, q.resultado));
+            return;
+        }
 
         // ================================================================
         // PASO 0: Mapa de propagación de constantes

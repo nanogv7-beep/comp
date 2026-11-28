@@ -354,6 +354,11 @@ class Lexer {
     public static boolean esFiguraMusical(String texto) {
         return RitmoMusical.unidadesFigura(texto) != 0;
     }
+    // 2.2 headers stay contextual identifiers, preserving old variables named pista/instrumento.
+    public static boolean esPalabraMultipista(String texto) {
+        return texto.equalsIgnoreCase("pista") || texto.equalsIgnoreCase("instrumento")
+            || InstrumentosMidi.esNombre(texto);
+    }
 
     public void initKeywords() {
         keywords = new HashMap<>();
